@@ -1,0 +1,34 @@
+## Interface: 120001, 16001, 120000, 16000, 11508, 110005, 110000, 11200
+## Title: |cff00d8ffDino's|r Fortschritt (Suite)
+## Notes-deDE: Alle 3 Dino-Addons vereint in einem Addon: Questfortschritt, Rezeptfortschritt & Drop-Tracker – einzeln in den Einstellungen zu-/abschaltbar. Nur 1 Minimap-Symbol. Benötigt Questie.
+## Notes-enUS: All 3 Dino addons combined: Quest Progress, Recipe Progress & Drop Tracker – toggle each module in settings with 1 unified minimap button. Requires Questie.
+## Author: X4rinia und Dino
+## Version: 1.0.0
+## Dependencies: Questie
+## RequiredDeps: Questie
+## OptionalDeps: QuestieDB
+## SavedVariables: DinoFortschrittDB, DinoQuestfortschrittDB, DinoRezeptfortschrittDB, DinoDropTrackerDB
+## SavedVariablesPerCharacter: DinoRezeptfortschrittCharDB, DinoDropTrackerCharDB
+## IconTexture: Interface\AddOns\Dino_Fortschritt\Media\dino
+## AddonCompartmentFunc: DinoFortschritt_OnCompartmentClick
+## AddonCompartmentFuncOnEnter: DinoFortschritt_OnCompartmentEnter
+
+Hub.lua
+
+Modules\Quests\Core.lua
+Modules\Quests\Scanner.lua
+Modules\Quests\UI.lua
+Modules\Quests\Buttons.lua
+
+Modules\Rezepte\Core.lua
+Modules\Rezepte\Data_Forever.lua
+Modules\Rezepte\Scanner.lua
+Modules\Rezepte\UI.lua
+Modules\Rezepte\Buttons.lua
+
+Modules\Drops\Core.lua
+Modules\Drops\Scanner.lua
+Modules\Drops\UI.lua
+Modules\Drops\Buttons.lua
+
+HubUI.lua
