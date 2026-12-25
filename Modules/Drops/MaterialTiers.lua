@@ -89,6 +89,13 @@ local MATERIAL_TIERS = {
     [15415] = { cat = "Schuppe",        tier = 5, group = "scales" }, -- Blaue Drachenschuppe
     [15416] = { cat = "Schuppe",        tier = 5, group = "scales" }, -- Schwarze Drachenschuppe
     [15417] = { cat = "Spezialleder",   tier = 5, group = "scales" }, -- Teufelssaurierleder
+    [15419] = { cat = "Spezialleder",   tier = 5, group = "scales" }, -- Kriegsbärenleder
+    [15422] = { cat = "Spezialleder",   tier = 5, group = "scales" }, -- Frostsäblerleder
+    [15423] = { cat = "Spezialleder",   tier = 5, group = "scales" }, -- Schimärenleder
+    [12810] = { cat = "Spezialleder",   tier = 5, group = "scales" }, -- Verzaubertes Leder
+    [8973]  = { cat = "Spezialleder",   tier = 3, group = "scales" }, -- Dicke Yetihaut
+    [18969] = { cat = "Spezialleder",   tier = 5, group = "scales" }, -- Unversehrte Yetihaut
+    [5083]  = { cat = "Spezialleder",   tier = 1, group = "scales" }, -- Dünnes Kodohaut
     [15410] = { cat = "Schuppe",        tier = 6, group = "scales" }, -- Schuppe von Onyxia
     [17012] = { cat = "Spezialleder",   tier = 6, group = "scales" }, -- Kernleder
 
