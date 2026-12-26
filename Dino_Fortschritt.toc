@@ -1,9 +1,9 @@
-a## Interface: 120001, 16001, 120000, 16000, 11508, 110005, 110000, 11200
+## Interface: 120001, 16001, 120000, 16000, 11508, 110005, 110000, 11200
 ## Title: |cff00d8ffDino's|r Fortschritt (Suite)
 ## Notes-deDE: 2 Module vereint in einem Addon: Questfortschritt & Drop-Tracker (inkl. Material-Stufen, Kürschner-, Stoff- & Entzauber-Vorschau) – einzeln in den Einstellungen zu-/abschaltbar. Nur 1 Minimap-Symbol. Benötigt Questie.
 ## Notes-enUS: 2 modules combined in one addon: Quest Progress & Drop Tracker (incl. material tiers, skinning, cloth & disenchant tooltips) – toggle each module in settings with 1 unified minimap button. Requires Questie.
 ## Author: X4rinia und Dino
-## Version: 2.0.8
+## Version: 2.0.9
 ## Dependencies: Questie
 ## RequiredDeps: Questie
 ## OptionalDeps: QuestieDB
