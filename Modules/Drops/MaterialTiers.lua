@@ -441,10 +441,31 @@ local function isSkinningTooltipEnabled()
     return true
 end
 
-local function getSkinningPreview(level, cType)
-    local isDragon = (cType == "Drachkin" or cType == "Dragonkin")
-    local isBeast  = (cType == "Wildtier" or cType == "Beast")
-    if not isBeast and not isDragon then return nil end
+local function getSkinningPreview(level, cType, mobName, cFamily)
+    local tLow = ns.norm and ns.norm(cType) or (cType or ""):lower()
+    local nLow = ns.norm and ns.norm(mobName) or (mobName or ""):lower()
+    local fLow = ns.norm and ns.norm(cFamily) or (cFamily or ""):lower()
+
+    local isDragon = (tLow == "drachkin" or tLow == "dragonkin")
+    local isBeast  = (tLow == "wildtier" or tLow == "beast")
+    local isYeti   = nLow:find("yeti", 1, true) ~= nil
+
+    if not isBeast and not isDragon and not isYeti then return nil end
+
+    -- Spezielle Schuppen / Leder nach Mob-Art
+    if nLow:find("teufelssaurier", 1, true) or nLow:find("devilsaur", 1, true) then
+        return "Teufelssaurierleder", 5, "5/6"
+    elseif nLow:find("frostsabler", 1, true) or nLow:find("frostsaber", 1, true) then
+        return "Frostsäblerleder / Unverw. Leder", 5, "5/6"
+    elseif nLow:find("schimare", 1, true) or nLow:find("chimera", 1, true) or nLow:find("chimaera", 1, true) then
+        return "Schimärenleder / Unverw. Leder", 5, "5/6"
+    elseif isYeti then
+        if level == -1 or level >= 50 then
+            return "Unversehrte Yetihaut / Leder", 5, "5/6"
+        elseif level >= 30 then
+            return "Dicke Yetihaut / Leder", 3, "3/6"
+        end
+    end
 
     if isDragon then
         if level == -1 or level >= 50 then
@@ -456,19 +477,31 @@ local function getSkinningPreview(level, cType)
         end
     end
 
+    -- Standard-Leder nach Level (alle Wildtiere 1–60+)
+    local text, tier, tierLabel
     if level == -1 or level >= 53 then
-        return "Unverwüstliches Leder", 5, "5/6"
+        text, tier, tierLabel = "Unverwüstliches Leder", 5, "5/6"
     elseif level >= 46 then
-        return "Dickes / Unverw. Leder", 5, "4–5/6"
+        text, tier, tierLabel = "Dickes / Unverw. Leder", 5, "4–5/6"
     elseif level >= 36 then
-        return "Schweres / Dickes Leder", 4, "3–4/6"
+        text, tier, tierLabel = "Schweres / Dickes Leder", 4, "3–4/6"
     elseif level >= 26 then
-        return "Mittleres / Schweres Leder", 3, "2–3/6"
+        text, tier, tierLabel = "Mittleres / Schweres Leder", 3, "2–3/6"
     elseif level >= 16 then
-        return "Leichtes / Mittleres Leder", 2, "1–2/6"
+        text, tier, tierLabel = "Leichtes / Mittleres Leder", 2, "1–2/6"
     else
-        return "Lederflicken / Leichtes Leder", 1, "1/6"
+        text, tier, tierLabel = "Lederflicken / Leichtes Leder", 1, "1/6"
     end
+
+    if (fLow:find("schildkrot", 1, true) or fLow:find("turtle", 1, true) or nLow:find("schildkrot", 1, true) or nLow:find("turtle", 1, true)) and (level >= 28 or level == -1) then
+        text = text .. " · Schuppe"
+    elseif (fLow:find("skorpid", 1, true) or fLow:find("scorpid", 1, true) or nLow:find("skorpid", 1, true) or nLow:find("scorpid", 1, true)) and (level >= 40 or level == -1) then
+        text = text .. " · Schuppe"
+    elseif (nLow:find("shardtooth", 1, true) or nLow:find("splitterzahn", 1, true)) and (level >= 53 or level == -1) then
+        text = "Kriegsbärenleder / Unverw. Leder"
+    end
+
+    return text, tier, tierLabel
 end
 
 local function isValidEnemyMob(unit)
@@ -476,14 +509,26 @@ local function isValidEnemyMob(unit)
     if UnitIsPlayer and UnitIsPlayer(unit) then return false end
     if UnitPlayerControlled and UnitPlayerControlled(unit) then return false end
     if UnitIsOtherPlayersPet and UnitIsOtherPlayersPet(unit) then return false end
-    if UnitCanAttack and not UnitCanAttack("player", unit) then return false end
+    if UnitIsFriend and UnitIsFriend("player", unit) then return false end
+    local canAttack = UnitCanAttack and UnitCanAttack("player", unit)
+    local isDead = UnitIsDead and UnitIsDead(unit)
+    if not canAttack and not isDead then return false end
     return true
+end
+
+local function getUnitKey(unit)
+    if UnitGUID then
+        local ok, g = pcall(UnitGUID, unit)
+        if ok and not isSecret(g) and type(g) == "string" and g ~= "" then
+            return g
+        end
+    end
+    return unit
 end
 
 local function addSkinningLine(tooltip)
     if not isSkinningTooltipEnabled() then return end
     if not tooltip or not tooltip.AddDoubleLine then return end
-    if tooltip._dinoSkinAdded then return end
 
     local unit = "mouseover"
     if tooltip.GetUnit then
@@ -494,16 +539,25 @@ local function addSkinningLine(tooltip)
     end
     if not isValidEnemyMob(unit) then return end
 
+    local uKey = getUnitKey(unit)
+    if tooltip._dinoSkinKey == uKey then return end
+
     local cType = UnitCreatureType and UnitCreatureType(unit)
-    if isSecret(cType) or type(cType) ~= "string" then return end
+    if isSecret(cType) or type(cType) ~= "string" then cType = "" end
+
+    local mobName = UnitName and UnitName(unit)
+    if isSecret(mobName) or type(mobName) ~= "string" then mobName = "" end
+
+    local cFamily = UnitCreatureFamily and UnitCreatureFamily(unit)
+    if isSecret(cFamily) or type(cFamily) ~= "string" then cFamily = "" end
 
     local level = UnitLevel and UnitLevel(unit)
     if isSecret(level) or type(level) ~= "number" then return end
 
-    local text, tier, tierLabel = getSkinningPreview(level, cType)
+    local text, tier, tierLabel = getSkinningPreview(level, cType, mobName, cFamily)
     if not text then return end
 
-    tooltip._dinoSkinAdded = true
+    tooltip._dinoSkinKey = uKey
     local meta = TIER_META[tier] or TIER_META[1]
     pcall(tooltip.AddDoubleLine, tooltip, "|cffd4a373Kürschnern|r", string.format("%s (%s)", text, tierLabel), 0.9, 0.8, 0.65, meta.r, meta.g, meta.b)
 end
@@ -547,7 +601,6 @@ end
 local function addClothLine(tooltip)
     if not isClothTooltipEnabled() then return end
     if not tooltip or not tooltip.AddDoubleLine then return end
-    if tooltip._dinoClothAdded then return end
 
     local unit = "mouseover"
     if tooltip.GetUnit then
@@ -558,6 +611,9 @@ local function addClothLine(tooltip)
     end
     if not isValidEnemyMob(unit) then return end
 
+    local uKey = getUnitKey(unit)
+    if tooltip._dinoClothKey == uKey then return end
+
     local cType = UnitCreatureType and UnitCreatureType(unit)
     if isSecret(cType) or type(cType) ~= "string" then return end
 
@@ -567,7 +623,7 @@ local function addClothLine(tooltip)
     local text, tier, tierLabel = getClothPreview(level, cType)
     if not text then return end
 
-    tooltip._dinoClothAdded = true
+    tooltip._dinoClothKey = uKey
     local meta = TIER_META[tier] or TIER_META[1]
     pcall(tooltip.AddDoubleLine, tooltip, "|cff66ccffStoff-Drop|r", string.format("%s (%s)", text, tierLabel), 0.75, 0.9, 1.0, meta.r, meta.g, meta.b)
 end
@@ -578,8 +634,8 @@ local function hookClear(tooltip)
     pcall(tooltip.HookScript, tooltip, "OnTooltipCleared", function(self)
         self._dinoMatTierItemId = nil
         self._dinoDeItemId = nil
-        self._dinoSkinAdded = nil
-        self._dinoClothAdded = nil
+        self._dinoSkinKey = nil
+        self._dinoClothKey = nil
     end)
 end
 
