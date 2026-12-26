@@ -211,6 +211,9 @@ local RIDING_QUEST_BLACKLIST = {
     [7660]  = true, [7661]  = true, [7662]  = true, [7663]  = true, [7664]  = true,
     [7665]  = true, [7671]  = true, [7672]  = true, [7673]  = true, [7674]  = true,
     [7675]  = true, [7676]  = true, [7677]  = true, [7678]  = true,
+    -- Durotar Supply & Logistics / Handelsruf-Einführungsquests (nicht Teil der regulären 100%-Gebietswertung)
+    [95819] = true, -- Sign Me Up! / Lizenzvertrag (Brachland)
+    [98248] = true, -- Shipping Label (Brachland, Durotar Supply & Logistics)
 }
 
 -- Einmalige Spezial-Quests, die in der DBC sf=1 tragen, aber normale einmalige Quests sind

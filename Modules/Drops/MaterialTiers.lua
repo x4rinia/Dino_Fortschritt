@@ -346,31 +346,51 @@ local function isDisenchantEnabled()
     return true
 end
 
+local function addPreviewLines(tooltip, header, entries)
+    if not entries or #entries == 0 then return end
+    for i = 1, #entries do
+        local e = entries[i]
+        local meta = TIER_META[e.tier] or TIER_META[1]
+        local left  = (i == 1) and header or " "
+        local right = string.format("%s ~%d%% (%d/%d)", e.name, e.pct, e.tier, MAX_TIER)
+        pcall(tooltip.AddDoubleLine, tooltip, left, right, 0.85, 0.9, 1.0, meta.r, meta.g, meta.b)
+    end
+end
+
 local function getDisenchantPreview(quality, iLvl)
-    if quality == 2 then -- Uncommon (Grün)
-        if iLvl <= 20 then     return "Seltsamer Staub / Magieessenz", 1, "1/6"
-        elseif iLvl <= 25 then return "Seltsamer Staub / Astralessenz", 2, "1–2/6"
-        elseif iLvl <= 30 then return "Seelenstaub / Astralessenz", 2, "2/6"
-        elseif iLvl <= 35 then return "Seelenstaub / Mystikessenz", 3, "2–3/6"
-        elseif iLvl <= 40 then return "Visionsstaub / Mystikessenz", 3, "3/6"
-        elseif iLvl <= 45 then return "Visionsstaub / Netheressenz", 4, "3–4/6"
-        elseif iLvl <= 50 then return "Traumstaub / Netheressenz", 4, "4/6"
-        elseif iLvl <= 55 then return "Traumstaub / Ewige Essenz", 5, "4–5/6"
-        else                   return "Illusionsstaub / Ewige Essenz", 5, "5/6"
+    if quality == 2 then -- Uncommon (Grün: ~75% Staub, ~20% Essenz, ~5% Splitter)
+        if iLvl <= 20 then
+            return { { name = "Seltsamer Staub", pct = 75, tier = 1 }, { name = "Magieessenz", pct = 20, tier = 1 } }
+        elseif iLvl <= 25 then
+            return { { name = "Seltsamer Staub", pct = 75, tier = 1 }, { name = "Astralessenz", pct = 20, tier = 2 } }
+        elseif iLvl <= 30 then
+            return { { name = "Seelenstaub", pct = 75, tier = 2 }, { name = "Astralessenz", pct = 20, tier = 2 } }
+        elseif iLvl <= 35 then
+            return { { name = "Seelenstaub", pct = 75, tier = 2 }, { name = "Mystikessenz", pct = 20, tier = 3 } }
+        elseif iLvl <= 40 then
+            return { { name = "Visionsstaub", pct = 75, tier = 3 }, { name = "Mystikessenz", pct = 20, tier = 3 } }
+        elseif iLvl <= 45 then
+            return { { name = "Visionsstaub", pct = 75, tier = 3 }, { name = "Netheressenz", pct = 20, tier = 4 } }
+        elseif iLvl <= 50 then
+            return { { name = "Traumstaub", pct = 75, tier = 4 }, { name = "Netheressenz", pct = 20, tier = 4 } }
+        elseif iLvl <= 55 then
+            return { { name = "Traumstaub", pct = 75, tier = 4 }, { name = "Ewige Essenz", pct = 20, tier = 5 } }
+        else
+            return { { name = "Illusionsstaub", pct = 75, tier = 5 }, { name = "Ewige Essenz", pct = 20, tier = 5 } }
         end
-    elseif quality == 3 then -- Rare (Blau)
-        if iLvl <= 25 then     return "Kl. gleißender Splitter", 1, "1/6"
-        elseif iLvl <= 30 then return "Gr. gleißender Splitter", 1, "1/6"
-        elseif iLvl <= 35 then return "Kl. leuchtender Splitter", 3, "3/6"
-        elseif iLvl <= 40 then return "Gr. leuchtender Splitter", 3, "3/6"
-        elseif iLvl <= 45 then return "Kl. strahlender Splitter", 4, "4/6"
-        elseif iLvl <= 50 then return "Gr. strahlender Splitter", 4, "4/6"
-        elseif iLvl <= 55 then return "Kl. glänzender Splitter", 5, "5/6"
-        else                   return "Gr. glänzender Splitter", 5, "5/6"
+    elseif quality == 3 then -- Rare (Blau: ~100% Splitter)
+        if iLvl <= 25 then     return { { name = "Kl. gleißender Splitter", pct = 100, tier = 1 } }
+        elseif iLvl <= 30 then return { { name = "Gr. gleißender Splitter", pct = 100, tier = 1 } }
+        elseif iLvl <= 35 then return { { name = "Kl. leuchtender Splitter", pct = 100, tier = 3 } }
+        elseif iLvl <= 40 then return { { name = "Gr. leuchtender Splitter", pct = 100, tier = 3 } }
+        elseif iLvl <= 45 then return { { name = "Kl. strahlender Splitter", pct = 100, tier = 4 } }
+        elseif iLvl <= 50 then return { { name = "Gr. strahlender Splitter", pct = 100, tier = 4 } }
+        elseif iLvl <= 55 then return { { name = "Kl. glänzender Splitter", pct = 100, tier = 5 } }
+        else                   return { { name = "Gr. glänzender Splitter", pct = 100, tier = 5 } }
         end
     elseif quality == 4 then -- Epic (Lila)
-        if iLvl <= 55 then return "Gr. glänzender Splitter", 5, "5/6"
-        else               return "Nexuskristall", 6, "6/6"
+        if iLvl <= 55 then return { { name = "Gr. glänzender Splitter", pct = 100, tier = 5 } }
+        else               return { { name = "Nexuskristall", pct = 100, tier = 6 } }
         end
     end
     return nil
@@ -421,12 +441,11 @@ local function addDisenchantLine(tooltip, data)
     end
     if isSecret(iLvl) or type(iLvl) ~= "number" or iLvl <= 0 then return end
 
-    local text, tier, tierLabel = getDisenchantPreview(quality, iLvl)
-    if not text then return end
+    local entries = getDisenchantPreview(quality, iLvl)
+    if not entries then return end
 
     tooltip._dinoDeItemId = itemId
-    local meta = TIER_META[tier] or TIER_META[1]
-    pcall(tooltip.AddDoubleLine, tooltip, "|cffc77affEntzaubern|r", string.format("%s (%s)", text, tierLabel), 0.85, 0.75, 1.0, meta.r, meta.g, meta.b)
+    addPreviewLines(tooltip, "|cffc77affEntzaubern|r", entries)
 end
 
 -- ------------------------------------------------------------------ Kürschner-Vorschau (Tiere / Drachkin)
@@ -454,54 +473,55 @@ local function getSkinningPreview(level, cType, mobName, cFamily)
 
     -- Spezielle Schuppen / Leder nach Mob-Art
     if nLow:find("teufelssaurier", 1, true) or nLow:find("devilsaur", 1, true) then
-        return "Teufelssaurierleder", 5, "5/6"
+        return { { name = "Teufelssaurierleder", pct = 90, tier = 5 }, { name = "Unverw. Leder", pct = 10, tier = 5 } }
     elseif nLow:find("frostsabler", 1, true) or nLow:find("frostsaber", 1, true) then
-        return "Frostsäblerleder / Unverw. Leder", 5, "5/6"
+        return { { name = "Unverw. Leder", pct = 70, tier = 5 }, { name = "Frostsäblerleder", pct = 30, tier = 5 } }
     elseif nLow:find("schimare", 1, true) or nLow:find("chimera", 1, true) or nLow:find("chimaera", 1, true) then
-        return "Schimärenleder / Unverw. Leder", 5, "5/6"
+        return { { name = "Unverw. Leder", pct = 70, tier = 5 }, { name = "Schimärenleder", pct = 30, tier = 5 } }
     elseif isYeti then
         if level == -1 or level >= 50 then
-            return "Unversehrte Yetihaut / Leder", 5, "5/6"
+            return { { name = "Unverw. Leder", pct = 75, tier = 5 }, { name = "Unvers. Yetihaut", pct = 25, tier = 5 } }
         elseif level >= 30 then
-            return "Dicke Yetihaut / Leder", 3, "3/6"
+            return { { name = "Schweres Leder", pct = 70, tier = 3 }, { name = "Dicke Yetihaut", pct = 30, tier = 3 } }
         end
     end
 
     if isDragon then
         if level == -1 or level >= 50 then
-            return "Drachenschuppen / Unverw. Leder", 5, "5/6"
+            return { { name = "Unverw. Leder", pct = 65, tier = 5 }, { name = "Drachenschuppen", pct = 35, tier = 5 } }
         elseif level >= 31 then
-            return "Drachenschuppen / Dickes Leder", 4, "4/6"
+            return { { name = "Dickes Leder", pct = 65, tier = 4 }, { name = "Drachenschuppen", pct = 35, tier = 4 } }
         else
-            return "Welpenschuppen / Leder", 3, "3/6"
+            return { { name = "Leichtes/Mittl. Leder", pct = 65, tier = 2 }, { name = "Welpenschuppen", pct = 35, tier = 3 } }
         end
     end
 
-    -- Standard-Leder nach Level (alle Wildtiere 1–60+)
-    local text, tier, tierLabel
-    if level == -1 or level >= 53 then
-        text, tier, tierLabel = "Unverwüstliches Leder", 5, "5/6"
-    elseif level >= 46 then
-        text, tier, tierLabel = "Dickes / Unverw. Leder", 5, "4–5/6"
-    elseif level >= 36 then
-        text, tier, tierLabel = "Schweres / Dickes Leder", 4, "3–4/6"
-    elseif level >= 26 then
-        text, tier, tierLabel = "Mittleres / Schweres Leder", 3, "2–3/6"
-    elseif level >= 16 then
-        text, tier, tierLabel = "Leichtes / Mittleres Leder", 2, "1–2/6"
-    else
-        text, tier, tierLabel = "Lederflicken / Leichtes Leder", 1, "1/6"
-    end
-
-    if (fLow:find("schildkrot", 1, true) or fLow:find("turtle", 1, true) or nLow:find("schildkrot", 1, true) or nLow:find("turtle", 1, true)) and (level >= 28 or level == -1) then
-        text = text .. " · Schuppe"
+    -- Spezielle Bonus-Mobs (Schildkröten, Skorpide, Kriegsbären)
+    if (nLow:find("shardtooth", 1, true) or nLow:find("splitterzahn", 1, true)) and (level >= 53 or level == -1) then
+        return { { name = "Unverw. Leder", pct = 70, tier = 5 }, { name = "Kriegsbärenleder", pct = 30, tier = 5 } }
+    elseif (fLow:find("schildkrot", 1, true) or fLow:find("turtle", 1, true) or nLow:find("schildkrot", 1, true) or nLow:find("turtle", 1, true)) and (level >= 28 or level == -1) then
+        local base = (level >= 40) and { name = "Dickes Leder", pct = 65, tier = 4 } or { name = "Schweres Leder", pct = 65, tier = 3 }
+        return { base, { name = "Schildkrötenschuppe", pct = 35, tier = 3 } }
     elseif (fLow:find("skorpid", 1, true) or fLow:find("scorpid", 1, true) or nLow:find("skorpid", 1, true) or nLow:find("scorpid", 1, true)) and (level >= 40 or level == -1) then
-        text = text .. " · Schuppe"
-    elseif (nLow:find("shardtooth", 1, true) or nLow:find("splitterzahn", 1, true)) and (level >= 53 or level == -1) then
-        text = "Kriegsbärenleder / Unverw. Leder"
+        local scale = (level >= 50 or level == -1) and { name = "Schw. Skorpidenschuppe", pct = 35, tier = 5 } or { name = "Skorpidenschuppe", pct = 35, tier = 4 }
+        local base  = (level >= 50 or level == -1) and { name = "Unverw. Leder", pct = 65, tier = 5 } or { name = "Dickes Leder", pct = 65, tier = 4 }
+        return { base, scale }
     end
 
-    return text, tier, tierLabel
+    -- Standard-Leder nach Level (alle Wildtiere 1–60+)
+    if level == -1 or level >= 53 then
+        return { { name = "Unverw. Leder", pct = 85, tier = 5 }, { name = "Unverw. Balg", pct = 15, tier = 5 } }
+    elseif level >= 46 then
+        return { { name = "Dickes Leder", pct = 65, tier = 4 }, { name = "Unverw. Leder", pct = 35, tier = 5 } }
+    elseif level >= 36 then
+        return { { name = "Schweres Leder", pct = 65, tier = 3 }, { name = "Dickes Leder", pct = 35, tier = 4 } }
+    elseif level >= 26 then
+        return { { name = "Mittleres Leder", pct = 65, tier = 2 }, { name = "Schweres Leder", pct = 35, tier = 3 } }
+    elseif level >= 16 then
+        return { { name = "Leichtes Leder", pct = 65, tier = 1 }, { name = "Mittleres Leder", pct = 35, tier = 2 } }
+    else
+        return { { name = "Leichtes Leder", pct = 70, tier = 1 }, { name = "Lederflicken", pct = 30, tier = 1 } }
+    end
 end
 
 local function isValidEnemyMob(unit)
@@ -554,12 +574,11 @@ local function addSkinningLine(tooltip)
     local level = UnitLevel and UnitLevel(unit)
     if isSecret(level) or type(level) ~= "number" then return end
 
-    local text, tier, tierLabel = getSkinningPreview(level, cType, mobName, cFamily)
-    if not text then return end
+    local entries = getSkinningPreview(level, cType, mobName, cFamily)
+    if not entries then return end
 
     tooltip._dinoSkinKey = uKey
-    local meta = TIER_META[tier] or TIER_META[1]
-    pcall(tooltip.AddDoubleLine, tooltip, "|cffd4a373Kürschnern|r", string.format("%s (%s)", text, tierLabel), 0.9, 0.8, 0.65, meta.r, meta.g, meta.b)
+    addPreviewLines(tooltip, "|cffd4a373Kürschnern|r", entries)
 end
 
 -- ------------------------------------------------------------------ Stoff-Vorschau (Humanoide)
@@ -578,23 +597,23 @@ local function getClothPreview(level, cType)
     if cType ~= "Humanoid" then return nil end
 
     if level == -1 or level >= 55 then
-        return "Runenstoff", 5, "5/6"
+        return { { name = "Runenstoff", pct = 100, tier = 5 } }
     elseif level >= 50 then
-        return "Magiestoff / Runenstoff", 5, "4–5/6"
+        return { { name = "Magiestoff", pct = 65, tier = 4 }, { name = "Runenstoff", pct = 35, tier = 5 } }
     elseif level >= 44 then
-        return "Magiestoff", 4, "4/6"
+        return { { name = "Magiestoff", pct = 100, tier = 4 } }
     elseif level >= 39 then
-        return "Seidenstoff / Magiestoff", 4, "3–4/6"
+        return { { name = "Seidenstoff", pct = 65, tier = 3 }, { name = "Magiestoff", pct = 35, tier = 4 } }
     elseif level >= 31 then
-        return "Seidenstoff", 3, "3/6"
+        return { { name = "Seidenstoff", pct = 100, tier = 3 } }
     elseif level >= 26 then
-        return "Wollstoff / Seidenstoff", 3, "2–3/6"
+        return { { name = "Wollstoff", pct = 65, tier = 2 }, { name = "Seidenstoff", pct = 35, tier = 3 } }
     elseif level >= 19 then
-        return "Wollstoff", 2, "2/6"
+        return { { name = "Wollstoff", pct = 100, tier = 2 } }
     elseif level >= 13 then
-        return "Leinenstoff / Wollstoff", 2, "1–2/6"
+        return { { name = "Leinenstoff", pct = 65, tier = 1 }, { name = "Wollstoff", pct = 35, tier = 2 } }
     else
-        return "Leinenstoff", 1, "1/6"
+        return { { name = "Leinenstoff", pct = 100, tier = 1 } }
     end
 end
 
@@ -620,12 +639,11 @@ local function addClothLine(tooltip)
     local level = UnitLevel and UnitLevel(unit)
     if isSecret(level) or type(level) ~= "number" then return end
 
-    local text, tier, tierLabel = getClothPreview(level, cType)
-    if not text then return end
+    local entries = getClothPreview(level, cType)
+    if not entries then return end
 
     tooltip._dinoClothKey = uKey
-    local meta = TIER_META[tier] or TIER_META[1]
-    pcall(tooltip.AddDoubleLine, tooltip, "|cff66ccffStoff-Drop|r", string.format("%s (%s)", text, tierLabel), 0.75, 0.9, 1.0, meta.r, meta.g, meta.b)
+    addPreviewLines(tooltip, "|cff66ccffStoff-Drop|r", entries)
 end
 
 local function hookClear(tooltip)
