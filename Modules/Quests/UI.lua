@@ -15,7 +15,9 @@ local FONT_SIZES = { [1] = 10, [2] = 12, [3] = 14 }
 
 -- Getrennte Fenster: Hauptfenster (Erfolge), Wiederholbare Quests, Bücher, Klasse & Berufe, Dungeon-Quests, Quest prüfen, Koordinaten, Quest-Drops (optional per /dqf drops), Einstellungen
 local frame, repeatFrame, dungeonsFrame, checkFrame, coordsFrame, dropsFrame, settingsFrame
-local topBar, topBarText, topSubText, gesamtBtn
+local topBar, topBarText, topSubText, gesamtBtn, feiertageBtn
+local sumZoneBox, sumZoneScroll, sumZoneRowsUI, sumZoneData = nil, nil, {}, {}
+local SUM_ZONE_ROW_H = 22
 local fontButtons = {}
 
 -- Hauptfenster-Elemente
@@ -765,6 +767,7 @@ local function refreshSummaryPage(summary)
 
     if isSearching and globalBox then
         for j = 1, #sumBars do sumBars[j]:Hide() end
+        if sumZoneBox then sumZoneBox:Hide() end
         globalBox:Show()
         wipe(globalRowsData)
         local comp = ns.GetCompletionTable(summary.faction)
@@ -820,6 +823,103 @@ local function refreshSummaryPage(summary)
     end
     for j = idx + 1, #sumBars do
         sumBars[j]:Hide()
+    end
+
+    -- Einzelne Gebiets-Balken untereinander (scrollbare Liste unter den Kontinent-Balken)
+    if sumZoneBox and sumZoneScroll then
+        wipe(sumZoneData)
+        for _, cRec in ipairs(ns.categories) do
+            for _, zRec in ipairs(cRec.zones or {}) do
+                local zs = summary.byZone[zRec.id]
+                if zs and zs.total > 0 then
+                    sumZoneData[#sumZoneData + 1] = {
+                        id    = zRec.id,
+                        name  = zRec.name or ("Gebiet #" .. tostring(zRec.id)),
+                        done  = zs.done,
+                        total = zs.total,
+                        pct   = (zs.done * 100) / math.max(1, zs.total),
+                    }
+                end
+            end
+        end
+        table.sort(sumZoneData, function(a, b)
+            local fa = (a.done >= a.total) and 1 or 0
+            local fb = (b.done >= b.total) and 1 or 0
+            if fa ~= fb then return fa < fb end
+            if a.pct ~= b.pct then return a.pct > b.pct end
+            return a.name < b.name
+        end)
+
+        sumZoneBox:ClearAllPoints()
+        sumZoneBox:SetPoint("TOPLEFT", 0, -88 - (idx * 44) - 2)
+        sumZoneBox:SetPoint("BOTTOMRIGHT", 0, 0)
+        sumZoneBox:Show()
+
+        local child = sumZoneScroll.content
+        local rowW = math.max(200, (sumZoneBox:GetWidth() or 460) - 30)
+        child:SetSize(rowW, math.max(#sumZoneData * SUM_ZONE_ROW_H, 10))
+        for i = 1, #sumZoneData do
+            local d = sumZoneData[i]
+            local row = sumZoneRowsUI[i]
+            if not row then
+                row = CreateFrame("Button", nil, child)
+                row:SetHeight(SUM_ZONE_ROW_H - 2)
+                row:RegisterForClicks("LeftButtonUp")
+
+                local bg = CreateFrame("Frame", nil, row, BACKDROP)
+                bg:SetAllPoints()
+                setBoxBackdrop(bg, 0.03, 0.03, 0.05, 0.85, 0.30, 0.30, 0.32)
+                row.bg = bg
+
+                local bar = CreateFrame("StatusBar", nil, bg)
+                bar:SetPoint("TOPLEFT", 2, -2)
+                bar:SetPoint("BOTTOMRIGHT", -2, 2)
+                bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+                addBarSheen(bar)
+                row.bar = bar
+
+                local left = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                left:SetPoint("LEFT", 6, 0)
+                left:SetJustifyH("LEFT")
+                row.left = left
+
+                local right = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                right:SetPoint("RIGHT", -6, 0)
+                right:SetJustifyH("RIGHT")
+                row.right = right
+
+                local hl = row:CreateTexture(nil, "HIGHLIGHT")
+                hl:SetAllPoints()
+                hl:SetColorTexture(1, 0.85, 0.40, 0.12)
+
+                row:SetScript("OnClick", function(self)
+                    if self.zoneId then ns.JumpToZone(self.zoneId, true) end
+                end)
+                sumZoneRowsUI[i] = row
+            end
+            row.zoneId = d.id
+            row:SetSize(rowW, SUM_ZONE_ROW_H - 2)
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -(i - 1) * SUM_ZONE_ROW_H)
+            row.bar:SetMinMaxValues(0, math.max(1, d.total))
+            row.bar:SetValue(d.done)
+            if d.done >= d.total then
+                row.bar:SetStatusBarColor(0.18, 0.76, 0.30)
+                setBoxBackdrop(row.bg, 0.12, 0.11, 0.05, 0.85, 0.80, 0.65, 0.22)
+            elseif isHorde then
+                row.bar:SetStatusBarColor(0.78, 0.22, 0.20)
+                setBoxBackdrop(row.bg, 0.03, 0.03, 0.05, 0.85, 0.34, 0.30, 0.30)
+            else
+                row.bar:SetStatusBarColor(0.20, 0.50, 0.86)
+                setBoxBackdrop(row.bg, 0.03, 0.03, 0.05, 0.85, 0.30, 0.34, 0.42)
+            end
+            row.left:SetText(d.name)
+            row.right:SetText(string.format("%d / %d (%s)", d.done, d.total, ns.FormatPercent(d.done, d.total)))
+            row:Show()
+        end
+        for j = #sumZoneData + 1, #sumZoneRowsUI do
+            sumZoneRowsUI[j]:Hide()
+        end
     end
 end
 
@@ -4306,6 +4406,11 @@ function ns.RefreshUI()
             if gesamtBtn then
                 if page == "summary" then gesamtBtn:LockHighlight() else gesamtBtn:UnlockHighlight() end
             end
+            if feiertageBtn then
+                local showEv = not (DinoQuestfortschrittDB and DinoQuestfortschrittDB.settings and DinoQuestfortschrittDB.settings.hideEvents)
+                feiertageBtn:SetText(showEv and "Feiertage: An" or "Feiertage: Aus")
+                if showEv then feiertageBtn:LockHighlight() else feiertageBtn:UnlockHighlight() end
+            end
 
             buildNavItems(summary)
             updateNavList()
@@ -4477,6 +4582,21 @@ local function buildSummaryPanel(parent)
 
         sumBars[i] = card
     end
+
+    -- Scrollbare Liste für alle einzelnen Gebiets-Balken unter den Kontinent-Balken
+    sumZoneBox = CreateFrame("Frame", nil, p, BACKDROP)
+    sumZoneBox:SetPoint("TOPLEFT", 0, -220)
+    sumZoneBox:SetPoint("BOTTOMRIGHT", 0, 0)
+    setBoxBackdrop(sumZoneBox, 0.04, 0.05, 0.07, 0.82, 0.42, 0.42, 0.44)
+
+    sumZoneScroll = CreateFrame("ScrollFrame", "DinoQFSumZoneScroll", sumZoneBox, "UIPanelScrollFrameTemplate")
+    sumZoneScroll:SetPoint("TOPLEFT", 6, -6)
+    sumZoneScroll:SetPoint("BOTTOMRIGHT", -24, 6)
+    local szChild = CreateFrame("Frame", nil, sumZoneScroll)
+    szChild:SetSize(10, 10)
+    sumZoneScroll:SetScrollChild(szChild)
+    sumZoneScroll.content = szChild
+    sumZoneBox:Hide()
 
     return p
 end
@@ -4729,7 +4849,28 @@ local function buildMainWindow()
 
     gesamtBtn = makeBtn(frame, ns.ICON_TROPHY .. " Gesamt", 92, 20)
     gesamtBtn:SetPoint("RIGHT", prevFontBtn, "LEFT", -6, 0)
-    topSubText:SetPoint("RIGHT", gesamtBtn, "LEFT", -8, 0)
+
+    feiertageBtn = makeBtn(frame, "Feiertage: Aus", 102, 20)
+    feiertageBtn:SetPoint("RIGHT", gesamtBtn, "LEFT", -4, 0)
+    feiertageBtn:SetScript("OnClick", function()
+        local s = DinoQuestfortschrittDB and DinoQuestfortschrittDB.settings
+        if not s then return end
+        s.hideEvents = not s.hideEvents
+        if settingsChecks and settingsChecks.hideEvents then
+            settingsChecks.hideEvents:SetChecked(s.hideEvents)
+        end
+        ns.InvalidateStats()
+        ns.RefreshUI()
+    end)
+    feiertageBtn:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine("Feiertags- & Weltevent-Quests", 1, 0.82, 0)
+        GameTooltip:AddLine("Blendet saisonale Feiertagsquests direkt ein oder aus.", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    feiertageBtn:SetScript("OnLeave", GameTooltip_Hide)
+
+    topSubText:SetPoint("RIGHT", feiertageBtn, "LEFT", -8, 0)
     topSubText:SetJustifyH("LEFT")
     if topSubText.SetWordWrap then topSubText:SetWordWrap(false) end
     if topSubText.SetMaxLines then topSubText:SetMaxLines(1) end
