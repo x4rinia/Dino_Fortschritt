@@ -729,9 +729,6 @@ function ns.GetPlayerZoneId()
 end
 
 local function classifyQuestFaction(requiredRaces, startedBy, finishedBy, zoneId)
-    if zoneId == 16593 then
-        return "Both"
-    end
     if requiredRaces and requiredRaces > 0 then
         local hasA, hasH = false, false
         for i = 1, #ALLIANCE_RACE_BITS do
@@ -1905,8 +1902,7 @@ end
 
 function ns.IsQuestIncludedForFaction(q, faction)
     if not q then return false end
-    local isZephras = (q.zoneId == 16593)
-    if not isZephras and q.faction ~= "Both" and q.faction ~= faction then
+    if q.faction ~= "Both" and q.faction ~= faction then
         return false
     end
 
@@ -1914,8 +1910,9 @@ function ns.IsQuestIncludedForFaction(q, faction)
     -- Quests im Startgebiet / in Gebieten, die nur für eine andere Rasse (z. B. Untoten-Startquest für Orcs,
     -- Tauren-Totemwasser für Trolle, Gnom-Startquest für Nachtelfen) oder eine andere Klasse gedacht sind,
     -- werden nur gezählt, wenn sie zu deiner gespielten Rasse & Klasse passen!
+    -- Ausnahme: Die Insel Zephras (16593) wird für alle Rassen der jeweiligen Fraktion angezeigt.
     local raceMask, classMask = ns.GetActiveRaceClassForFaction(faction)
-    if not isZephras and q.reqRaces and q.reqRaces > 0 and raceMask > 0 then
+    if q.zoneId ~= 16593 and q.reqRaces and q.reqRaces > 0 and raceMask > 0 then
         if not ns.HasBit(q.reqRaces, raceMask) then
             return false
         end

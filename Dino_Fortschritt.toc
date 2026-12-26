@@ -3,7 +3,7 @@
 ## Notes-deDE: 2 Module vereint in einem Addon: Questfortschritt & Drop-Tracker (inkl. Material-Stufen, Kürschner-, Stoff- & Entzauber-Vorschau) – einzeln in den Einstellungen zu-/abschaltbar. Nur 1 Minimap-Symbol. Benötigt Questie.
 ## Notes-enUS: 2 modules combined in one addon: Quest Progress & Drop Tracker (incl. material tiers, skinning, cloth & disenchant tooltips) – toggle each module in settings with 1 unified minimap button. Requires Questie.
 ## Author: X4rinia und Dino
-## Version: 2.1.0
+## Version: 2.1.1
 ## Dependencies: Questie
 ## RequiredDeps: Questie
 ## OptionalDeps: QuestieDB

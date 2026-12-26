@@ -3,7 +3,7 @@
 ## Notes-deDE: Item- & Mob-Suche, Drop-Chancen, Live-Tracking, Karten-Pins sowie Material-Stufen (1–6), Kürschner-, Stoff- & Entzauber-Vorschau. Benötigt Questie.
 ## Notes-enUS: Item & mob search, drop chances, live tracking, map pins, plus material tiers (1-6), skinning, cloth & disenchant tooltips. Requires Questie.
 ## Author: X4rinia und Dino
-## Version: 2.1.0
+## Version: 2.1.1
 ## Dependencies: Questie
 ## RequiredDeps: Questie
 ## OptionalDeps: QuestieDB
