@@ -1932,6 +1932,22 @@ function ns.IsQuestIncludedForFaction(q, faction)
     if s.hideWeekly and q.isWeekly then return false end
     if s.hideRepeatable and q.isRepeatable then return false end
     if s.hideEvents and q.isEvent then return false end
+    if s.hideEnemyZones and q.zoneId then
+        if faction == "Horde" and (
+            q.zoneId == 1 or q.zoneId == 10 or q.zoneId == 11 or q.zoneId == 12
+            or q.zoneId == 38 or q.zoneId == 40 or q.zoneId == 44 or q.zoneId == 141
+            or q.zoneId == 148 or q.zoneId == 1519 or q.zoneId == 1537 or q.zoneId == 1657
+            or q.zoneId == 3524 or q.zoneId == 3525 or q.zoneId == 3557
+        ) then
+            return false
+        elseif faction == "Alliance" and (
+            q.zoneId == 14 or q.zoneId == 17 or q.zoneId == 85 or q.zoneId == 130
+            or q.zoneId == 215 or q.zoneId == 1497 or q.zoneId == 1637 or q.zoneId == 1638
+            or q.zoneId == 3430 or q.zoneId == 3433 or q.zoneId == 3487
+        ) then
+            return false
+        end
+    end
 
     -- Desolace: Erkennt automatisch deinen Ruf (Gelkisklan 92 vs. Magramklan 93) und zeigt nur die passende Questreihe
     if q.centaurClan then

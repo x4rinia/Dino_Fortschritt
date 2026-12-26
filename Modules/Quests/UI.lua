@@ -4132,6 +4132,11 @@ local function buildSettingsWindow()
             desc  = "Klammert wöchentliche Quests (z. B. 'Her mit dem Geld' in Beutebucht sowie die WoW-Forever-Weeklies in Tanaris) standardmäßig aus der 100%-Wertung aus. Haken entfernen, um sie wieder mitzuzählen.",
         },
         {
+            key   = "hideEnemyZones",
+            label = "Gebiete der Gegenfraktion ausblenden",
+            desc  = "Blendet Start- und Heimatgebiete der anderen Fraktion aus, die nur wenige Einzelquests enthalten (z. B. Allianz-Gebiete als Horde oder Horde-Gebiete als Allianz).",
+        },
+        {
             key   = "hideEvents",
             label = "Feiertags- & Weltevent-Quests ausblenden (auch in Gesamtübersicht)",
             desc  = "Blendet zeitlich begrenzte Feiertage und Weltereignisse (Winterhauch, Schlotternächte, Mondfest, Geißelinvasion usw.) komplett aus - auch aus der Gesamtübersicht.",

@@ -199,6 +199,7 @@ local DEFAULTS = {
         hideRaids            = true,  -- Raid- / Schlachtzug-Quests standardmäßig ausblenden
         hideBloodsail        = false, -- Blutsegelbukaniere-Quests ausblenden
         hideWeekly           = true,  -- Wöchentliche Quests (z. B. "Her mit dem Geld", Tanaris-Weeklies) aus der 100%-Wertung ausblenden
+        hideEnemyZones       = false, -- Gebiete der Gegenfraktion mit wenigen Einzelquests ausblenden (Standard: aus)
         showQuestDrops       = false, -- Quest-Drops-Button standardmäßig deaktiviert
         hideRepeatable       = true,  -- Endlos wiederholbare Ruf-/Abgabe-Quests & Dailies ausblenden
         hideEvents           = true,  -- Saisonale Feiertags-/Weltevent-Quests ausblenden
