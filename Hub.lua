@@ -2,7 +2,7 @@
 local ADDON, _m = ...
 
 _m.ADDON_NAME = ADDON
-_m.VERSION    = "2.0.9"
+_m.VERSION    = "2.1.0"
 _m.MEDIA      = "Interface\\AddOns\\" .. ADDON .. "\\Media\\"
 _m.DINO_ICON  = _m.MEDIA .. "dino"
 

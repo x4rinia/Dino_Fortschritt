@@ -43,8 +43,8 @@ Zusätzlich direkt integriert:
 
 ### Downloads
 
-- **Gesamte Suite (Questfortschritt + Drop-Tracker):** [Release v2.0.9](https://github.com/x4rinia/Dino_Fortschritt/releases/tag/v2.0.9)
-- **Nur Drop-Tracker (Standalone, ohne Questfortschritt):** [Release drop-tracker-v2.0.9](https://github.com/x4rinia/Dino_Fortschritt/releases/tag/drop-tracker-v2.0.9)
+- **Gesamte Suite (Questfortschritt + Drop-Tracker):** [Release v2.1.0](https://github.com/x4rinia/Dino_Fortschritt/releases/tag/v2.1.0)
+- **Nur Drop-Tracker (Standalone, ohne Questfortschritt):** [Release drop-tracker-v2.1.0](https://github.com/x4rinia/Dino_Fortschritt/releases/tag/drop-tracker-v2.1.0)
 
 ### Per WowUp
 
@@ -53,5 +53,5 @@ Zusätzlich direkt integriert:
 
 ### Manuell
 
-1. Gewünschtes Release-ZIP herunterladen (`Dino_Fortschritt-v2.0.9.zip` für beide Module oder `Dino_DropTracker-drop-tracker-v2.0.9.zip` nur für den Drop-Tracker) und den enthaltenen Ordner nach `World of Warcraft/_forever_/Interface/AddOns/` entpacken.
+1. Gewünschtes Release-ZIP herunterladen (`Dino_Fortschritt-v2.1.0.zip` für beide Module oder `Dino_DropTracker-drop-tracker-v2.1.0.zip` nur für den Drop-Tracker) und den enthaltenen Ordner nach `World of Warcraft/_forever_/Interface/AddOns/` entpacken.
 2. Nicht gleichzeitig `Dino_Fortschritt` und `Dino_DropTracker` aktivieren, um doppelte Anzeigen zu vermeiden. Bestehende gespeicherte Daten bleiben dabei erhalten.
