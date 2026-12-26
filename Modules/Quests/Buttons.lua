@@ -263,7 +263,7 @@ end
 
 function ns.UpdateMapProgressBadge()
     if ns.Hub and ns.Hub.IsModuleEnabled and not ns.Hub.IsModuleEnabled("quests") then
-        if mapBadge then mapBadge:Hide() end
+        if mapPctBadge then mapPctBadge:Hide() end
         return
     end
     if not mapPctBadge then return end
@@ -328,8 +328,8 @@ end
 
 function ns.UpdateMapButtons()
     if ns.Hub and ns.Hub.IsModuleEnabled and not ns.Hub.IsModuleEnabled("quests") then
-        if mapBtn then mapBtn:Hide() end
-        if mapBadge then mapBadge:Hide() end
+        if questLogBtn then questLogBtn:Hide() end
+        if mapPctBadge then mapPctBadge:Hide() end
         return
     end
     if not questLogBtn then return end

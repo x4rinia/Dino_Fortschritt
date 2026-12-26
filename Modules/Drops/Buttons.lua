@@ -143,7 +143,7 @@ local mapBtn
 local function anchorWorldMapButton(btn)
     local host = WorldMapFrame
     if not host or not btn then return end
-    local anchorParent = host.TitleContainer or host.BorderFrame or host
+    local anchorParent = host.BorderFrame or host
     local topLevel = (host.GetFrameLevel and host:GetFrameLevel()) or 10
     for _, f in ipairs({
         host,
@@ -162,7 +162,7 @@ local function anchorWorldMapButton(btn)
     end
     btn:SetParent(anchorParent)
     btn:SetFrameStrata("FULLSCREEN_DIALOG")
-    btn:SetFrameLevel(topLevel + 100)
+    btn:SetFrameLevel(math.min(9900, topLevel + 100))
     btn:ClearAllPoints()
     btn:SetPoint("TOPLEFT", host, "TOPLEFT", 66, -2)
     btn:Show()

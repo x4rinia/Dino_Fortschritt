@@ -1,8 +1,8 @@
--- Dino_Fortschritt · Suite-Kern: Isolierte Namespaces & Modul-Steuerung für die 2 Dino-Module
+s-- Dino_Fortschritt · Suite-Kern: Isolierte Namespaces & Modul-Steuerung für die 2 Dino-Module
 local ADDON, _m = ...
 
 _m.ADDON_NAME = ADDON
-_m.VERSION    = "2.0.6"
+_m.VERSION    = "2.0.7"
 _m.MEDIA      = "Interface\\AddOns\\" .. ADDON .. "\\Media\\"
 _m.DINO_ICON  = _m.MEDIA .. "dino"
 

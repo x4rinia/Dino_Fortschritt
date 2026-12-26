@@ -342,6 +342,7 @@ ev:SetScript("OnEvent", function(_, event, arg1)
         end)
     elseif event == "PLAYER_ENTERING_WORLD" then
         ns.RefreshBagCounts()
+        if ns.SetupWorldMapButton then ns.SetupWorldMapButton() end
         if ns.UpdateMiniTracker then ns.UpdateMiniTracker() end
     elseif event == "BAG_UPDATE_DELAYED" then
         ns.RefreshBagCounts()

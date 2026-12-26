@@ -1,4 +1,4 @@
-# Dino's Fortschritt
+# Diano's Fortschritt
 
 Suite für **World of Warcraft Forever**, die zwei Module in einem Ordner mit einem gemeinsamen Minimap-Symbol vereint: **Questfortschritt** und **Drop-Tracker**. Beide Module lassen sich in den Einstellungen einzeln aktivieren oder deaktivieren. Der Zugriff auf **Questie / QuestieDB** erfolgt ausschließlich lesend.
 
@@ -43,8 +43,8 @@ Zusätzlich direkt integriert:
 
 ### Downloads
 
-- **Gesamte Suite (Questfortschritt + Drop-Tracker):** [Release v2.0.6](https://github.com/x4rinia/Dino_Fortschritt/releases/tag/v2.0.6)
-- **Nur Drop-Tracker (Standalone, ohne Questfortschritt):** [Release drop-tracker-v2.0.6](https://github.com/x4rinia/Dino_Fortschritt/releases/tag/drop-tracker-v2.0.6)
+- **Gesamte Suite (Questfortschritt + Drop-Tracker):** [Release v2.0.7](https://github.com/x4rinia/Dino_Fortschritt/releases/tag/v2.0.7)
+- **Nur Drop-Tracker (Standalone, ohne Questfortschritt):** [Release drop-tracker-v2.0.7](https://github.com/x4rinia/Dino_Fortschritt/releases/tag/drop-tracker-v2.0.7)
 
 ### Per WowUp
 
@@ -53,5 +53,5 @@ Zusätzlich direkt integriert:
 
 ### Manuell
 
-1. Gewünschtes Release-ZIP herunterladen (`Dino_Fortschritt-v2.0.6.zip` für beide Module oder `Dino_DropTracker-drop-tracker-v2.0.6.zip` nur für den Drop-Tracker) und den enthaltenen Ordner nach `World of Warcraft/_forever_/Interface/AddOns/` entpacken.
+1. Gewünschtes Release-ZIP herunterladen (`Dino_Fortschritt-v2.0.7.zip` für beide Module oder `Dino_DropTracker-drop-tracker-v2.0.7.zip` nur für den Drop-Tracker) und den enthaltenen Ordner nach `World of Warcraft/_forever_/Interface/AddOns/` entpacken.
 2. Nicht gleichzeitig `Dino_Fortschritt` und `Dino_DropTracker` aktivieren, um doppelte Anzeigen zu vermeiden. Bestehende gespeicherte Daten bleiben dabei erhalten.

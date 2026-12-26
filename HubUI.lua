@@ -68,6 +68,9 @@ function _m.ApplyModuleVisibility()
         pcall(_m.Quests.UpdateMapButtons)
     end
     if _m.Drops then
+        if _m.IsModuleEnabled("drops") and _m.Drops.SetupWorldMapButton then
+            pcall(_m.Drops.SetupWorldMapButton)
+        end
         local b = _G["DinoDropTrackerMapButton"]
         if b then
             if _m.IsModuleEnabled("drops") then b:Show() else b:Hide() end
