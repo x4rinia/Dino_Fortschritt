@@ -524,15 +524,55 @@ local function getSkinningPreview(level, cType, mobName, cFamily)
     end
 end
 
-local function isValidEnemyMob(unit)
+local NPC_SUBTITLE_SKIP = {
+    "begleiter von", "diener von", "wachter von", "schutzling von",
+    "pet of", "companion of", "minion of", "guardian of", "ward of",
+    "gastwirt", "innkeeper", "flugmeister", "windreitermeister", "greifenmeister",
+    "hippogryphenmeister", "fledermausfuhrer", "stallmeister", "stable master",
+    "auktionator", "auctioneer", "bankier", "banker",
+}
+
+local function hasSkippedTooltipSubtitle(tooltip)
+    if not tooltip or type(tooltip.GetName) ~= "function" then return false end
+    local tName = tooltip:GetName()
+    if type(tName) ~= "string" or tName == "" then return false end
+    local maxL = math.min(4, (tooltip.NumLines and tooltip:NumLines()) or 4)
+    for i = 2, maxL do
+        local fs = _G[tName .. "TextLeft" .. i]
+        if fs and fs.GetText then
+            local ok, txt = pcall(fs.GetText, fs)
+            if ok and not isSecret(txt) and type(txt) == "string" and txt ~= "" then
+                local low = ns.norm and ns.norm(txt) or txt:lower()
+                if low == "pvp" then return true end
+                for k = 1, #NPC_SUBTITLE_SKIP do
+                    if low:find(NPC_SUBTITLE_SKIP[k], 1, true) then
+                        return true
+                    end
+                end
+            end
+        end
+    end
+    return false
+end
+
+local function isValidEnemyMob(unit, tooltip)
     if not UnitExists or not UnitExists(unit) then return false end
     if UnitIsPlayer and UnitIsPlayer(unit) then return false end
     if UnitPlayerControlled and UnitPlayerControlled(unit) then return false end
     if UnitIsOtherPlayersPet and UnitIsOtherPlayersPet(unit) then return false end
     if UnitIsFriend and UnitIsFriend("player", unit) then return false end
+    if UnitIsCivilian and UnitIsCivilian(unit) then return false end
+    if UnitIsPVP and UnitIsPVP(unit) then return false end
+    if UnitFactionGroup then
+        local okF, fg = pcall(UnitFactionGroup, unit)
+        if okF and not isSecret(fg) and (fg == "Alliance" or fg == "Horde") then
+            return false
+        end
+    end
     local canAttack = UnitCanAttack and UnitCanAttack("player", unit)
     local isDead = UnitIsDead and UnitIsDead(unit)
     if not canAttack and not isDead then return false end
+    if hasSkippedTooltipSubtitle(tooltip) then return false end
     return true
 end
 
@@ -557,7 +597,7 @@ local function addSkinningLine(tooltip)
             unit = u
         end
     end
-    if not isValidEnemyMob(unit) then return end
+    if not isValidEnemyMob(unit, tooltip) then return end
 
     local uKey = getUnitKey(unit)
     if tooltip._dinoSkinKey == uKey then return end
@@ -628,7 +668,7 @@ local function addClothLine(tooltip)
             unit = u
         end
     end
-    if not isValidEnemyMob(unit) then return end
+    if not isValidEnemyMob(unit, tooltip) then return end
 
     local uKey = getUnitKey(unit)
     if tooltip._dinoClothKey == uKey then return end
