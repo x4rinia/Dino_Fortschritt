@@ -4127,6 +4127,11 @@ local function buildSettingsWindow()
             desc  = "Klammert Piraten-Quests der Blutsegelbukaniere aus (da diese feindlichen Ruf bei Beutebucht erfordern).",
         },
         {
+            key   = "hideWeekly",
+            label = "Wöchentliche Quests (Weekly) ausblenden",
+            desc  = "Klammert wöchentliche Quests (z. B. 'Her mit dem Geld' in Beutebucht sowie die WoW-Forever-Weeklies in Tanaris) standardmäßig aus der 100%-Wertung aus. Haken entfernen, um sie wieder mitzuzählen.",
+        },
+        {
             key   = "hideEvents",
             label = "Feiertags- & Weltevent-Quests ausblenden (auch in Gesamtübersicht)",
             desc  = "Blendet zeitlich begrenzte Feiertage und Weltereignisse (Winterhauch, Schlotternächte, Mondfest, Geißelinvasion usw.) komplett aus - auch aus der Gesamtübersicht.",

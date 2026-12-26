@@ -1212,7 +1212,11 @@ function ns.StartScanner()
                 local name = QueryQuest(qid, "name")
                 if not isInvalidQuestName(name) then
                     local isDaily   = QuestieDB.IsDailyQuest and QuestieDB.IsDailyQuest(qid) or false
-                    local isWeekly  = QuestieDB.IsWeeklyQuest and QuestieDB.IsWeeklyQuest(qid) or false
+                    local nLow      = ns.norm and ns.norm(name) or ""
+                    local isWeeklyTitle = (nLow:find("her mit dem geld", 1, true) ~= nil)
+                        or (nLow:find("field of honor", 1, true) ~= nil)
+                        or (nLow:find("in demand", 1, true) ~= nil)
+                    local isWeekly  = (QuestieDB.IsWeeklyQuest and QuestieDB.IsWeeklyQuest(qid)) or isWeeklyTitle or false
                     local isMonthly = QuestieDB.IsMonthlyQuest and QuestieDB.IsMonthlyQuest(qid) or false
                     local isRepeat  = (QuestieDB.IsRepeatable and QuestieDB.IsRepeatable(qid)) or isDaily or isWeekly or isMonthly or false
                     local isDonName = isDonationOrRepeatableName(name)
@@ -1925,6 +1929,7 @@ function ns.IsQuestIncludedForFaction(q, faction)
     if s.hideRaids and q.isRaid then return false end
     if s.hideCraftingWrits and q.isCraftingWrit then return false end
     if s.hideBloodsail and q.isBloodsail then return false end
+    if s.hideWeekly and q.isWeekly then return false end
     if s.hideRepeatable and q.isRepeatable then return false end
     if s.hideEvents and q.isEvent then return false end
 
