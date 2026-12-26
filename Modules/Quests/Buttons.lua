@@ -222,8 +222,9 @@ local function anchorAndRaiseMapButton()
         if ok and st then strata = st end
     end
 
-    questLogBtn:SetFrameStrata(strata)
-    questLogBtn:SetFrameLevel(math.min(9900, topLevel + 25))
+    questLogBtn:SetParent(activeBorder)
+    questLogBtn:SetFrameStrata("FULLSCREEN_DIALOG")
+    questLogBtn:SetFrameLevel(math.min(9900, topLevel + 100))
     questLogBtn:ClearAllPoints()
     if maxMin then
         questLogBtn:SetPoint("RIGHT", maxMin, "LEFT", -6, 0)
@@ -232,10 +233,12 @@ local function anchorAndRaiseMapButton()
     else
         questLogBtn:SetPoint("TOPRIGHT", activeBorder, "TOPRIGHT", -52, -3)
     end
+    questLogBtn:Show()
 
     if mapPctBadge then
-        mapPctBadge:SetFrameStrata(strata)
-        mapPctBadge:SetFrameLevel(math.min(9900, topLevel + 25))
+        mapPctBadge:SetParent(activeBorder)
+        mapPctBadge:SetFrameStrata("FULLSCREEN_DIALOG")
+        mapPctBadge:SetFrameLevel(math.min(9900, topLevel + 100))
         mapPctBadge:ClearAllPoints()
         mapPctBadge:SetPoint("RIGHT", questLogBtn, "LEFT", -5, 0)
     end
@@ -267,7 +270,7 @@ function ns.UpdateMapProgressBadge()
         return
     end
     if not mapPctBadge then return end
-    local show = DinoQuestfortschrittDB and DinoQuestfortschrittDB.settings and DinoQuestfortschrittDB.settings.showMapButton
+    local show = not (DinoQuestfortschrittDB and DinoQuestfortschrittDB.settings and DinoQuestfortschrittDB.settings.showMapButton == false)
     if not show or not WorldMapFrame or not WorldMapFrame:IsShown() then
         mapPctBadge:Hide()
         return
@@ -333,8 +336,8 @@ function ns.UpdateMapButtons()
         return
     end
     if not questLogBtn then return end
-    local show = DinoQuestfortschrittDB and DinoQuestfortschrittDB.settings and DinoQuestfortschrittDB.settings.showMapButton
-    questLogBtn:SetShown(show and true or false)
+    local show = not (DinoQuestfortschrittDB and DinoQuestfortschrittDB.settings and DinoQuestfortschrittDB.settings.showMapButton == false)
+    questLogBtn:SetShown(show)
     if show then
         anchorAndRaiseMapButton()
         ns.UpdateMapProgressBadge()

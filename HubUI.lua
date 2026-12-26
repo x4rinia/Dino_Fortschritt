@@ -64,8 +64,13 @@ end
 
 -- ------------------------------------------------------------------ Sichtbarkeit bei Modul-Umschaltung
 function _m.ApplyModuleVisibility()
-    if _m.Quests and _m.Quests.UpdateMapButtons then
-        pcall(_m.Quests.UpdateMapButtons)
+    if _m.Quests then
+        if _m.IsModuleEnabled("quests") and _m.Quests.SetupMapButtons then
+            pcall(_m.Quests.SetupMapButtons)
+        end
+        if _m.Quests.UpdateMapButtons then
+            pcall(_m.Quests.UpdateMapButtons)
+        end
     end
     if _m.Drops then
         if _m.IsModuleEnabled("drops") and _m.Drops.SetupWorldMapButton then

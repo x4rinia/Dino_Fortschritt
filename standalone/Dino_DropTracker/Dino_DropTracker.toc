@@ -3,7 +3,7 @@ n ## Interface: 120001, 16001, 120000, 16000, 11508, 110005, 110000, 11200
 ## Notes-deDE: Item- & Mob-Suche, Drop-Chancen, Live-Tracking, Karten-Pins sowie Material-Stufen (1–6), Kürschner-, Stoff- & Entzauber-Vorschau. Benötigt Questie.
 ## Notes-enUS: Item & mob search, drop chances, live tracking, map pins, plus material tiers (1-6), skinning, cloth & disenchant tooltips. Requires Questie.
 ## Author: X4rinia und Dino
-## Version: 2.0.7
+## Version: 2.0.8
 ## Dependencies: Questie
 ## RequiredDeps: Questie
 ## OptionalDeps: QuestieDB
