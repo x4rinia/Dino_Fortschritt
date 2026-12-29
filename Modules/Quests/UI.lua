@@ -586,10 +586,11 @@ local function buildNavItems(summary)
         selected = (page == "summary"),
     }
 
-    -- 2. Ausschließlich die WoW-Forever-Kategorien & Gebiete (optional nach A-Z, Fast fertig % oder Stufe sortiert)
+    -- 2. Ausschließlich die WoW-Forever-Kategorien & Gebiete (optional nach A-Z, Fast fertig %, Stufe oder nur Offen)
+    local onlyOpen = (navSort == "open")
     for _, cRec in ipairs(ns.categories) do
         local cs = summary.byCat[cRec.id]
-        if cs and cs.total > 0 then
+        if cs and cs.total > 0 and not (onlyOpen and cs.done >= cs.total) then
             local isOpen = expandedCats[cRec.id] and true or false
             navItems[#navItems + 1] = {
                 kind   = "cat",
@@ -604,16 +605,18 @@ local function buildNavItems(summary)
                     local zs = summary.byZone[zRec.id]
                     if zs and zs.total > 0 then
                         local z100 = (zs.done >= zs.total)
-                        local pct = (zs.done * 100) / zs.total
-                        zoneEntries[#zoneEntries + 1] = {
-                            zRec = zRec,
-                            zs   = zs,
-                            z100 = z100,
-                            pct  = pct,
-                        }
+                        if not (onlyOpen and z100) then
+                            local pct = (zs.done * 100) / zs.total
+                            zoneEntries[#zoneEntries + 1] = {
+                                zRec = zRec,
+                                zs   = zs,
+                                z100 = z100,
+                                pct  = pct,
+                            }
+                        end
                     end
                 end
-                if navSort == "pct" then
+                if navSort == "pct" or navSort == "open" then
                     -- "Fast fertig" zuerst (99%..1%), dann 0%, dann bereits 100%-Gebiete
                     table.sort(zoneEntries, function(a, b)
                         local ga = a.z100 and 2 or (a.zs.done > 0 and 0 or 1)
@@ -827,11 +830,12 @@ local function refreshSummaryPage(summary)
 
     -- Einzelne Gebiets-Balken untereinander (scrollbare Liste unter den Kontinent-Balken)
     if sumZoneBox and sumZoneScroll then
+        local onlyOpen = (DinoQuestfortschrittDB and DinoQuestfortschrittDB.ui and DinoQuestfortschrittDB.ui.navSort == "open")
         wipe(sumZoneData)
         for _, cRec in ipairs(ns.categories) do
             for _, zRec in ipairs(cRec.zones or {}) do
                 local zs = summary.byZone[zRec.id]
-                if zs and zs.total > 0 then
+                if zs and zs.total > 0 and not (onlyOpen and zs.done >= zs.total) then
                     sumZoneData[#sumZoneData + 1] = {
                         id    = zRec.id,
                         name  = zRec.name or ("Gebiet #" .. tostring(zRec.id)),
@@ -4928,11 +4932,11 @@ local function buildMainWindow()
         resetScroll(navScroll)
         ns.RefreshUI()
     end
-    local sbAZ = makeBtn(sortBar, "A-Z", 44, 18)
-    sbAZ:SetPoint("LEFT", sortLbl, "RIGHT", 4, 0)
+    local sbAZ = makeBtn(sortBar, "A-Z", 34, 18)
+    sbAZ:SetPoint("LEFT", sortLbl, "RIGHT", 3, 0)
     sbAZ:SetScript("OnClick", function() setNavSort("name") end)
 
-    local sbPct = makeBtn(sortBar, "Fast 100%", 76, 18)
+    local sbPct = makeBtn(sortBar, "Fast 100%", 62, 18)
     sbPct:SetPoint("LEFT", sbAZ, "RIGHT", 2, 0)
     sbPct:SetScript("OnClick", function() setNavSort("pct") end)
     sbPct:SetScript("OnEnter", function(self)
@@ -4943,10 +4947,21 @@ local function buildMainWindow()
     end)
     sbPct:SetScript("OnLeave", GameTooltip_Hide)
 
-    local sbLvl = makeBtn(sortBar, "Stufe", 50, 18)
+    local sbLvl = makeBtn(sortBar, "Stufe", 42, 18)
     sbLvl:SetPoint("LEFT", sbPct, "RIGHT", 2, 0)
     sbLvl:SetScript("OnClick", function() setNavSort("level") end)
-    navSortBtns.name, navSortBtns.pct, navSortBtns.level = sbAZ, sbPct, sbLvl
+
+    local sbOpen = makeBtn(sortBar, "Offen", 44, 18)
+    sbOpen:SetPoint("LEFT", sbLvl, "RIGHT", 2, 0)
+    sbOpen:SetScript("OnClick", function() setNavSort("open") end)
+    sbOpen:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine("Nur offene Gebiete (< 100%)", 1, 0.82, 0)
+        GameTooltip:AddLine("Blendet alle bereits zu 100% abgeschlossenen Gebiete aus und sortiert die offenen nach Fortschritt.", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    sbOpen:SetScript("OnLeave", GameTooltip_Hide)
+    navSortBtns.name, navSortBtns.pct, navSortBtns.level, navSortBtns.open = sbAZ, sbPct, sbLvl, sbOpen
 
     local sortDiv = navBox:CreateTexture(nil, "ARTWORK")
     sortDiv:SetPoint("TOPLEFT", 5, -26)

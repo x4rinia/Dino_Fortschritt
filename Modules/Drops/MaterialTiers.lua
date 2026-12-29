@@ -479,11 +479,11 @@ local NON_SKINNABLE_FAMILIES = {
 
 -- Nicht kürschnerbare Wildtier-/Drachkin-Namensteile (Würmer, Silithiden, Spinnen, Krebse, Vögel, Feendrachen usw.)
 local NON_SKINNABLE_NAMES = {
-    -- Würmer / Maden / Larven (z. B. Baggerschläger / Dredge Striker)
-    "baggerschlager", "dredge", "wurm", "worm", "larve", "larva", "made", "grub",
-    "tunnelgraber", "tunneler", "bohrer", "borer",
+    -- Würmer / Maden / Larven (z. B. Baggerschläger, Baggerbrecher / Dredge Striker, Dredge Crusher)
+    "bagger", "baggerschlager", "dredge", "wurm", "worm", "grabwurm", "larve", "larva", "made", "grub",
+    "tunnelgraber", "tunneler", "bohrer", "borer", "steinbohrer", "felsbohrer",
     -- Silithiden / Käfer / Wespen / Insekten
-    "silithid", "skarabaus", "scarab", "kafer", "beetle", "wespe", "wasp",
+    "silithid", "centipaar", "gorishi", "qiraji", "skarabaus", "scarab", "kafer", "beetle", "wespe", "wasp",
     "hornisse", "hornet", "schwarmer", "swarmer", "hive'", "kakerlake", "roach",
     "heuschrecke", "locust", "ameise",
     -- Spinnen (z. B. Sandhuscher / Sand Skitterer)
