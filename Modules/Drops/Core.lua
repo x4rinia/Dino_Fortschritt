@@ -3,7 +3,7 @@
 local ADDON, _m = ...
 local ns = _m.Drops
 ns.ADDON     = ADDON
-ns.VERSION   = "1.1.1"
+ns.VERSION   = "2.2.0"
 ns.MEDIA     = "Interface\\AddOns\\" .. ADDON .. "\\Media\\"
 ns.DINO_ICON = ns.MEDIA .. "dino"
 
@@ -310,6 +310,73 @@ safeRegister("PLAYER_LOGIN")
 safeRegister("PLAYER_ENTERING_WORLD")
 safeRegister("BAG_UPDATE_DELAYED")
 safeRegister("PLAYER_TARGET_CHANGED")
+safeRegister("CHAT_MSG_ADDON")
+safeRegister("GROUP_ROSTER_UPDATE")
+safeRegister("GUILD_ROSTER_UPDATE")
+
+-- ------------------------------------------------------------------ Versions-Check & Chat-Info bei neuer Version
+local VER_PREFIX = "DinoFort"
+local verNotified = false
+local lastVerBroadcast = 0
+
+if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
+    pcall(C_ChatInfo.RegisterAddonMessagePrefix, VER_PREFIX)
+end
+
+local function getActiveVersion()
+    return (ns.Hub and ns.Hub.VERSION) or ns.VERSION or "2.2.0"
+end
+
+local function printSuiteOrDrops(msg)
+    if ns.HubManaged and ns.Hub and ns.Hub.Print then
+        ns.Hub.Print(msg)
+    else
+        ns.Print(msg)
+    end
+end
+
+local function isNewerVersion(remoteVer, localVer)
+    if type(remoteVer) ~= "string" or type(localVer) ~= "string" or remoteVer == localVer then
+        return false
+    end
+    local r1, r2, r3 = remoteVer:match("^(%d+)%.(%d+)%.?(%d*)$")
+    local l1, l2, l3 = localVer:match("^(%d+)%.(%d+)%.?(%d*)$")
+    if not r1 or not l1 then return false end
+    r1, r2, r3 = tonumber(r1) or 0, tonumber(r2) or 0, tonumber(r3) or 0
+    l1, l2, l3 = tonumber(l1) or 0, tonumber(l2) or 0, tonumber(l3) or 0
+    if r1 ~= l1 then return r1 > l1 end
+    if r2 ~= l2 then return r2 > l2 end
+    return r3 > l3
+end
+
+local function broadcastVersion()
+    if not C_ChatInfo or not C_ChatInfo.SendAddonMessage then return end
+    local now = (GetTime and GetTime()) or 0
+    if now > 0 and (now - lastVerBroadcast) < 45 then return end
+    lastVerBroadcast = now
+
+    local payload = "VER:" .. tostring(getActiveVersion())
+    if IsInGuild and IsInGuild() then
+        pcall(C_ChatInfo.SendAddonMessage, VER_PREFIX, payload, "GUILD")
+    end
+    if LE_PARTY_CATEGORY_INSTANCE and IsInGroup and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then
+        pcall(C_ChatInfo.SendAddonMessage, VER_PREFIX, payload, "INSTANCE_CHAT")
+    elseif IsInRaid and IsInRaid() then
+        pcall(C_ChatInfo.SendAddonMessage, VER_PREFIX, payload, "RAID")
+    elseif IsInGroup and IsInGroup() then
+        pcall(C_ChatInfo.SendAddonMessage, VER_PREFIX, payload, "PARTY")
+    end
+end
+
+local function checkLocalVersionUpdated()
+    local cur = getActiveVersion()
+    local db = (ns.HubManaged and DinoFortschrittDB) or DinoDropTrackerDB
+    if type(db) ~= "table" then return end
+    if db.lastSeenVersion and db.lastSeenVersion ~= cur then
+        printSuiteOrDrops(ns.GREEN .. "Aktualisiert auf Version v" .. cur .. "!|r")
+    end
+    db.lastSeenVersion = cur
+end
 
 local questieHooked = false
 local function tryHookQuestieReady()
@@ -324,7 +391,7 @@ local function tryHookQuestieReady()
     end
 end
 
-ev:SetScript("OnEvent", function(_, event, arg1)
+ev:SetScript("OnEvent", function(_, event, arg1, arg2)
     if event == "ADDON_LOADED" and arg1 == ADDON then
         ensureDefaults()
         tryHookQuestieReady()
@@ -340,10 +407,26 @@ ev:SetScript("OnEvent", function(_, event, arg1)
         ns.After(1.5, function()
             if ns.StartScanner then ns.StartScanner() end
         end)
+        ns.After(3.0, function()
+            checkLocalVersionUpdated()
+            broadcastVersion()
+        end)
     elseif event == "PLAYER_ENTERING_WORLD" then
         ns.RefreshBagCounts()
         if ns.SetupWorldMapButton then ns.SetupWorldMapButton() end
         if ns.UpdateMiniTracker then ns.UpdateMiniTracker() end
+        ns.After(5.0, broadcastVersion)
+    elseif event == "GROUP_ROSTER_UPDATE" or event == "GUILD_ROSTER_UPDATE" then
+        broadcastVersion()
+    elseif event == "CHAT_MSG_ADDON" then
+        if not verNotified and arg1 == VER_PREFIX and type(arg2) == "string" then
+            local remoteVer = arg2:match("^VER:([%d%.]+)$")
+            local localVer  = getActiveVersion()
+            if remoteVer and isNewerVersion(remoteVer, localVer) then
+                verNotified = true
+                printSuiteOrDrops(ns.GOLD .. "Neue Version verfügbar: v" .. remoteVer .. "|r (installiert: v" .. localVer .. ") – bitte über WowUp oder GitHub aktualisieren.")
+            end
+        end
     elseif event == "BAG_UPDATE_DELAYED" then
         ns.RefreshBagCounts()
         if ns.RefreshTrackingUI then ns.RefreshTrackingUI() end

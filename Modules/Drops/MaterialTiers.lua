@@ -460,19 +460,128 @@ local function isSkinningTooltipEnabled()
     return true
 end
 
-local function getSkinningPreview(level, cType, mobName, cFamily)
+-- Nicht kürschnerbare Wildtier-Familien (UnitCreatureFamily DE & EN, normalisiert)
+local NON_SKINNABLE_FAMILIES = {
+    ["spinne"] = true, ["spider"] = true,
+    ["krebs"] = true, ["krabbe"] = true, ["crab"] = true,
+    ["aasvogel"] = true, ["carrion bird"] = true,
+    ["eule"] = true, ["owl"] = true,
+    ["raubvogel"] = true, ["bird of prey"] = true,
+    ["weitschreiter"] = true, ["tallstrider"] = true,
+    ["wurm"] = true, ["worm"] = true,
+    ["silithid"] = true,
+    ["kafer"] = true, ["beetle"] = true,
+    ["wespe"] = true, ["wasp"] = true,
+    ["motte"] = true, ["moth"] = true,
+    ["sporenschwinge"] = true, ["sporebat"] = true,
+    ["netherrochen"] = true, ["nether ray"] = true,
+}
+
+-- Nicht kürschnerbare Wildtier-/Drachkin-Namensteile (Würmer, Silithiden, Spinnen, Krebse, Vögel, Feendrachen usw.)
+local NON_SKINNABLE_NAMES = {
+    -- Würmer / Maden / Larven (z. B. Baggerschläger / Dredge Striker)
+    "baggerschlager", "dredge", "wurm", "worm", "larve", "larva", "made", "grub",
+    "tunnelgraber", "tunneler", "bohrer", "borer",
+    -- Silithiden / Käfer / Wespen / Insekten
+    "silithid", "skarabaus", "scarab", "kafer", "beetle", "wespe", "wasp",
+    "hornisse", "hornet", "schwarmer", "swarmer", "hive'", "kakerlake", "roach",
+    "heuschrecke", "locust", "ameise",
+    -- Spinnen (z. B. Sandhuscher / Sand Skitterer)
+    "spinne", "spider", "sandhuscher", "skitterer", "tarantel", "tarantula",
+    "netzweber", "webweaver", "witwe", "widow", "krabbler", "creeper",
+    -- Krebse / Krabben / Hummer
+    "krebs", "krabbe", "crab", "hummer", "lobster", "makrura", "strandkriecher", "kustenkriecher",
+    -- Vögel & Weitschreiter (Federn -> in Classic/Forever nicht kürschnerbar)
+    "geier", "vulture", "bussard", "buzzard", "kondor", "condor", "adler", "eagle",
+    "falke", "hawk", "falcon", "eule", "owl", "mowe", "seagull", "papagei", "parrot",
+    "rabe", "raven", "krahe", "crow", "weitschreiter", "ebenenschreiter", "schreiter", "strider",
+    "hippogryph", "hyppogryph", "greif", "gryphon", "windreiter", "wyvern",
+    -- Fische / Haie / Dreschadons & Feendrachen
+    "hai", "shark", "threshadon", "dreschadon", "feendrache", "faerie dragon", "flimmerflugel", "sprite darter",
+}
+
+-- Nicht-Wildtiere (z. B. Humanoide / Dämonen), die in Classic & WoW Forever kürschnerbar sind!
+local EXTRA_SKINNABLE_NAMES = {
+    "yeti", "wendigo",
+    "worgen", "wolfsmensch", "sohn von arugal", "son of arugal",
+    "mondzorn", "moonrage", "schattenfang", "shadowfang",
+    "blutreisser", "bloodfang", "bleichmahne", "rotthide", "moderfell", "nachtrufer", "fenrus",
+    "kernhund", "core hound", "magmadar",
+}
+
+local function tooltipHasSkinnableTag(tooltip)
+    if not tooltip or type(tooltip.GetName) ~= "function" then return false end
+    local tName = tooltip:GetName()
+    if type(tName) ~= "string" or tName == "" then return false end
+    local maxL = math.min(8, (tooltip.NumLines and tooltip:NumLines()) or 8)
+    for i = 2, maxL do
+        local fs = _G[tName .. "TextLeft" .. i]
+        if fs and fs.GetText then
+            local ok, txt = pcall(fs.GetText, fs)
+            if ok and not isSecret(txt) and type(txt) == "string" and txt ~= "" then
+                local low = ns.norm and ns.norm(txt) or txt:lower()
+                if low == "hautbar" or low == "skinnable" then
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
+local function isKnownNonSkinnable(nLow, fLow)
+    if fLow ~= "" and NON_SKINNABLE_FAMILIES[fLow] then
+        return true
+    end
+    if nLow ~= "" then
+        for i = 1, #NON_SKINNABLE_NAMES do
+            if nLow:find(NON_SKINNABLE_NAMES[i], 1, true) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+local function isExtraSkinnableMob(nLow)
+    if nLow == "" then return false end
+    if DinoDropTrackerDB and DinoDropTrackerDB.skinnableMobs and DinoDropTrackerDB.skinnableMobs[nLow] then
+        return true
+    end
+    for i = 1, #EXTRA_SKINNABLE_NAMES do
+        if nLow:find(EXTRA_SKINNABLE_NAMES[i], 1, true) then
+            return true
+        end
+    end
+    return false
+end
+
+local function getSkinningPreview(level, cType, mobName, cFamily, confirmedSkinnable)
     local tLow = ns.norm and ns.norm(cType) or (cType or ""):lower()
     local nLow = ns.norm and ns.norm(mobName) or (mobName or ""):lower()
     local fLow = ns.norm and ns.norm(cFamily) or (cFamily or ""):lower()
 
+    if confirmedSkinnable and nLow ~= "" and DinoDropTrackerDB then
+        DinoDropTrackerDB.skinnableMobs = DinoDropTrackerDB.skinnableMobs or {}
+        DinoDropTrackerDB.skinnableMobs[nLow] = true
+    end
+
+    if not confirmedSkinnable and isKnownNonSkinnable(nLow, fLow) then
+        return nil
+    end
+
     local isDragon = (tLow == "drachkin" or tLow == "dragonkin")
     local isBeast  = (tLow == "wildtier" or tLow == "beast")
-    local isYeti   = nLow:find("yeti", 1, true) ~= nil
+    local isYeti   = (nLow:find("yeti", 1, true) ~= nil) or (nLow:find("wendigo", 1, true) ~= nil)
+    local isCore   = (nLow:find("kernhund", 1, true) ~= nil) or (nLow:find("core hound", 1, true) ~= nil) or (nLow:find("magmadar", 1, true) ~= nil)
+    local isExtra  = confirmedSkinnable or isYeti or isCore or isExtraSkinnableMob(nLow)
 
-    if not isBeast and not isDragon and not isYeti then return nil end
+    if not isBeast and not isDragon and not isExtra then return nil end
 
     -- Spezielle Schuppen / Leder nach Mob-Art
-    if nLow:find("teufelssaurier", 1, true) or nLow:find("devilsaur", 1, true) then
+    if isCore then
+        return { { name = "Kernleder", pct = 100, tier = 6 } }
+    elseif nLow:find("teufelssaurier", 1, true) or nLow:find("devilsaur", 1, true) then
         return { { name = "Teufelssaurierleder", pct = 90, tier = 5 }, { name = "Unverw. Leder", pct = 10, tier = 5 } }
     elseif nLow:find("frostsabler", 1, true) or nLow:find("frostsaber", 1, true) then
         return { { name = "Unverw. Leder", pct = 70, tier = 5 }, { name = "Frostsäblerleder", pct = 30, tier = 5 } }
@@ -614,7 +723,8 @@ local function addSkinningLine(tooltip)
     local level = UnitLevel and UnitLevel(unit)
     if isSecret(level) or type(level) ~= "number" then return end
 
-    local entries = getSkinningPreview(level, cType, mobName, cFamily)
+    local confirmed = tooltipHasSkinnableTag(tooltip)
+    local entries = getSkinningPreview(level, cType, mobName, cFamily, confirmed)
     if not entries then return end
 
     tooltip._dinoSkinKey = uKey
