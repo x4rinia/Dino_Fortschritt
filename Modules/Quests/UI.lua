@@ -380,9 +380,9 @@ local function questTagSuffix(q, faction)
     if q.centaurClan then t[#t + 1] = "|cffd4b475[" .. q.centaurClan .. "]|r" end
     if q.isBloodsail then t[#t + 1] = "|cffff7755[Blutsegel]|r" end
     if q.isPvP then t[#t + 1] = "|cffff5555[PvP]|r" end
-    if q.tagId == 1 then t[#t + 1] = "|cffff9933[Elite]|r"
-    elseif q.tagId == 81 then t[#t + 1] = "|cff66bbff[Dungeon]|r"
-    elseif q.isRaid or q.tagId == 62 or q.tagId == 88 or q.tagId == 89 then t[#t + 1] = "|cffc77dff[Raid]|r" end
+    if q.isRaid or q.tagId == 62 or q.tagId == 88 or q.tagId == 89 then t[#t + 1] = "|cffc77dff[Raid]|r"
+    elseif q.isDungeon or q.tagId == 81 then t[#t + 1] = "|cff66bbff[Dungeon]|r"
+    elseif q.tagId == 1 then t[#t + 1] = "|cffff9933[Elite]|r" end
     if #t == 0 then return "" end
     return " " .. table.concat(t, " ")
 end
@@ -430,6 +430,15 @@ local function showQuestTooltip(owner, q, faction)
         or (ns.RED .. "Fehlt noch|r")
     GameTooltip:AddDoubleLine("Status:", stTxt, 0.8, 0.8, 0.8)
     GameTooltip:AddDoubleLine("Gebiet:", tostring(q.zoneName or "-"), 0.8, 0.8, 0.8, 1, 1, 1)
+    if q.isDungeon then
+        local dName = q.dungeonName or (q.catId == 9 and q.zoneName) or "Dungeon (5er-Instanz)"
+        GameTooltip:AddDoubleLine("Dungeon:", "|cff66bbff" .. tostring(dName) .. "|r", 0.8, 0.8, 0.8)
+        if q.dungeonTarget and q.dungeonTarget ~= "" then
+            GameTooltip:AddDoubleLine("Im Dungeon:", "|cffffd100" .. tostring(q.dungeonTarget) .. "|r", 0.8, 0.8, 0.8)
+        end
+    elseif q.isRaid then
+        GameTooltip:AddDoubleLine("Instanz:", "|cffc77dffSchlachtzug (Raid)|r", 0.8, 0.8, 0.8)
+    end
 
     local cross = ns.GetCrossTerritoryKind and ns.GetCrossTerritoryKind(q.zoneTerritory, faction) or nil
     if cross == "Alliance" then

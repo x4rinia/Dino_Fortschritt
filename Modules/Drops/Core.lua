@@ -3,7 +3,7 @@
 local ADDON, _m = ...
 local ns = _m.Drops
 ns.ADDON     = ADDON
-ns.VERSION   = "2.2.2"
+ns.VERSION   = "2.3.0"
 ns.MEDIA     = "Interface\\AddOns\\" .. ADDON .. "\\Media\\"
 ns.DINO_ICON = ns.MEDIA .. "dino"
 

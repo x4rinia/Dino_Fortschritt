@@ -818,19 +818,7 @@ local function classifyQuestFaction(requiredRaces, startedBy, finishedBy, zoneId
     return "Both"
 end
 
-local itemDungeonCache = {}
-
-local function normalizeZoneForDungeonCheck(z)
-    if not z or z == 0 then return nil end
-    if DUNGEON_SUBZONE_TO_INSTANCE[z] then return DUNGEON_SUBZONE_TO_INSTANCE[z] end
-    if ZoneDB and ZoneDB.GetParentZoneId then
-        local pz = ZoneDB:GetParentZoneId(z)
-        if pz and pz > 0 then
-            return DUNGEON_SUBZONE_TO_INSTANCE[pz] or pz
-        end
-    end
-    return z
-end
+local itemDungeonCache = { npc = {}, obj = {}, item = {} }
 
 local function isDungeonZoneId(ez)
     if not ez or ez <= 0 or RAID_ZONE_IDS[ez] or BG_ZONE_IDS[ez] then return false end
@@ -839,34 +827,42 @@ local function isDungeonZoneId(ez)
     return ov and ov.catId == 9 or false
 end
 
--- Prüft, ob ein Quest-Item ausschließlich in einer 5er-Instanz (nicht Raid, nicht Outdoor, nicht Händler) droppt
-local function getItemDungeonZone(itemId, requireQuestItemClass)
-    if not itemId or itemId <= 0 or not QuestieDB or not QuestieDB.QueryItemSingle then return nil end
-    local cKey = itemId .. (requireQuestItemClass and ":Q" or ":A")
-    local cached = itemDungeonCache[cKey]
-    if cached ~= nil then return cached or nil end
-
-    local vendors = QuestieDB.QueryItemSingle(itemId, "vendors")
-    if type(vendors) == "table" and #vendors > 0 then
-        itemDungeonCache[cKey] = false
-        return nil
-    end
-
-    if requireQuestItemClass then
-        local cls = QuestieDB.QueryItemSingle(itemId, "class")
-        local sq  = QuestieDB.QueryItemSingle(itemId, "startQuest")
-        if cls ~= 12 and (not sq or sq <= 0) then
-            itemDungeonCache[cKey] = false
-            return nil
+local function normalizeZoneForDungeonCheck(z)
+    if not z or z == 0 then return nil end
+    if DUNGEON_SUBZONE_TO_INSTANCE[z] then return DUNGEON_SUBZONE_TO_INSTANCE[z] end
+    if RAID_ZONE_IDS[z] then return z end
+    local ov = FOREVER_ZONE_OVERRIDES and FOREVER_ZONE_OVERRIDES[z]
+    if ov and ov.catId == 9 then return z end
+    if ZoneDB then
+        local dTbl = ZoneDB.GetDungeons and ZoneDB:GetDungeons()
+        if type(dTbl) == "table" and dTbl[z] then
+            return z
+        end
+        if ZoneDB.GetParentZoneId then
+            local pz = ZoneDB:GetParentZoneId(z)
+            if pz and pz > 0 then
+                return DUNGEON_SUBZONE_TO_INSTANCE[pz] or pz
+            end
         end
     end
+    return z
+end
 
-    local foundDung, hasOutdoor, hasRaid = nil, false, false
+-- Prüft für einen NPC oder ein Objekt, ob ALLE Spawns ausschließlich in einem Dungeon oder Raid liegen
+local function getEntityInstanceInfo(entityId, queryFn, cacheSub)
+    if not entityId or entityId <= 0 or not queryFn then return nil, nil end
+    local cached = cacheSub[entityId]
+    if cached ~= nil then
+        if cached == false then return nil, nil end
+        return cached[1], cached[2]
+    end
+
+    local foundDung, foundRaid, hasOutdoor = nil, nil, false
     local function checkRawZone(rawZ)
         local ez = normalizeZoneForDungeonCheck(rawZ)
         if not ez or ez <= 0 then return end
         if RAID_ZONE_IDS[ez] then
-            hasRaid = true
+            foundRaid = foundRaid or ez
         elseif BG_ZONE_IDS[ez] then
             hasOutdoor = true
         elseif isDungeonZoneId(ez) then
@@ -876,34 +872,119 @@ local function getItemDungeonZone(itemId, requireQuestItemClass)
         end
     end
 
-    local function scanSources(idList, queryFn, zoneKey)
-        if type(idList) ~= "table" or not queryFn then return end
+    local sp = queryFn(entityId, "spawns")
+    local sawSpawn = false
+    if type(sp) == "table" then
+        for sz in pairs(sp) do
+            sawSpawn = true
+            checkRawZone(sz)
+            if hasOutdoor then break end
+        end
+    end
+    if not sawSpawn then
+        checkRawZone(queryFn(entityId, "zoneID"))
+    end
+
+    if not hasOutdoor then
+        if foundRaid and not foundDung then
+            cacheSub[entityId] = { foundRaid, "raid" }
+            return foundRaid, "raid"
+        elseif foundDung then
+            cacheSub[entityId] = { foundDung, "dungeon" }
+            return foundDung, "dungeon"
+        end
+    end
+    cacheSub[entityId] = false
+    return nil, nil
+end
+
+-- Prüft, ob ein Item ausschließlich in einem Dungeon oder Raid droppt (keine Händler, keine Outdoor-Quellen)
+local function getItemInstanceInfo(itemId)
+    if not itemId or itemId <= 0 or not QuestieDB or not QuestieDB.QueryItemSingle then return nil, nil end
+    local sub = itemDungeonCache.item
+    local cached = sub[itemId]
+    if cached ~= nil then
+        if cached == false then return nil, nil end
+        return cached[1], cached[2]
+    end
+
+    local vendors = QuestieDB.QueryItemSingle(itemId, "vendors")
+    if type(vendors) == "table" and #vendors > 0 then
+        sub[itemId] = false
+        return nil, nil
+    end
+
+    local foundDung, foundRaid, hasOutdoor, sawAny = nil, nil, false, false
+    local function scanIds(idList, queryFn, cacheTbl)
+        if type(idList) ~= "table" then return end
         for i = 1, #idList do
-            local eid = idList[i]
-            local sp = queryFn(eid, "spawns")
-            local sawSpawn = false
-            if type(sp) == "table" then
-                for sz in pairs(sp) do
-                    sawSpawn = true
-                    checkRawZone(sz)
-                    if hasOutdoor or hasRaid then return end
-                end
-            end
-            if not sawSpawn then
-                checkRawZone(queryFn(eid, zoneKey))
-                if hasOutdoor or hasRaid then return end
+            sawAny = true
+            local z, k = getEntityInstanceInfo(idList[i], queryFn, cacheTbl)
+            if k == "dungeon" then
+                foundDung = foundDung or z
+            elseif k == "raid" then
+                foundRaid = foundRaid or z
+            else
+                hasOutdoor = true
+                return
             end
         end
     end
 
-    scanSources(QuestieDB.QueryItemSingle(itemId, "npcDrops"), QuestieDB.QueryNPCSingle, "zoneID")
-    if not hasOutdoor and not hasRaid then
-        scanSources(QuestieDB.QueryItemSingle(itemId, "objectDrops"), QuestieDB.QueryObjectSingle, "zoneID")
+    scanIds(QuestieDB.QueryItemSingle(itemId, "npcDrops"), QuestieDB.QueryNPCSingle, itemDungeonCache.npc)
+    if not hasOutdoor then
+        scanIds(QuestieDB.QueryItemSingle(itemId, "objectDrops"), QuestieDB.QueryObjectSingle, itemDungeonCache.obj)
     end
 
-    local res = (foundDung and not hasOutdoor and not hasRaid) and foundDung or false
-    itemDungeonCache[cKey] = res
-    return res or nil
+    if sawAny and not hasOutdoor then
+        if foundRaid and not foundDung then
+            sub[itemId] = { foundRaid, "raid" }
+            return foundRaid, "raid"
+        elseif foundDung then
+            sub[itemId] = { foundDung, "dungeon" }
+            return foundDung, "dungeon"
+        end
+    end
+    sub[itemId] = false
+    return nil, nil
+end
+
+-- Prüft, ob ALLE Starter- bzw. Abgabe-Punkte einer Gruppe (NPCs + Objekte) ausschließlich in einer Instanz liegen
+local function getGroupAllInstanceInfo(group)
+    if type(group) ~= "table" then return nil, nil, nil end
+    local npcs = type(group[1]) == "table" and group[1] or nil
+    local objs = type(group[2]) == "table" and group[2] or nil
+    local hasN = npcs and #npcs > 0
+    local hasO = objs and #objs > 0
+    if not hasN and not hasO then return nil, nil, nil end
+
+    local foundDung, foundRaid, firstLabel = nil, nil, nil
+    if hasN then
+        for i = 1, #npcs do
+            local z, k = getEntityInstanceInfo(npcs[i], QuestieDB.QueryNPCSingle, itemDungeonCache.npc)
+            if not k then return nil, nil, nil end
+            if k == "raid" then foundRaid = foundRaid or z else foundDung = foundDung or z end
+            if not firstLabel then
+                firstLabel = (ns.GetNpcName and ns.GetNpcName(npcs[i])) or ("NPC #" .. tostring(npcs[i]))
+            end
+        end
+    end
+    if hasO then
+        for i = 1, #objs do
+            local z, k = getEntityInstanceInfo(objs[i], QuestieDB.QueryObjectSingle, itemDungeonCache.obj)
+            if not k then return nil, nil, nil end
+            if k == "raid" then foundRaid = foundRaid or z else foundDung = foundDung or z end
+            if not firstLabel then
+                firstLabel = (QuestieDB.QueryObjectSingle and QuestieDB.QueryObjectSingle(objs[i], "name")) or ("Objekt #" .. tostring(objs[i]))
+            end
+        end
+    end
+    if foundRaid and not foundDung then
+        return foundRaid, "raid", firstLabel
+    elseif foundDung then
+        return foundDung, "dungeon", firstLabel
+    end
+    return nil, nil, nil
 end
 
 local function resolveQuestZoneId(questId, zoneOrSort, startedBy, finishedBy)
@@ -1181,7 +1262,7 @@ function ns.StartScanner()
     wipe(ns.charQuests)
     wipe(ns.charQuestsById)
     wipe(ns.itemToQuests)
-    wipe(itemDungeonCache)
+    itemDungeonCache = { npc = {}, obj = {}, item = {} }
 
     ns.scanTotal    = #idList
     ns.scanProgress = 0
@@ -1433,33 +1514,125 @@ function ns.StartScanner()
 
                                 local dungeonZoneId = (zMeta.catId == 9 and not isRaid) and zoneId or nil
                                 local isDungeonDrop = false
-                                if not isRaid and not isPvP then
+                                local dungeonTarget = nil
+                                if not isPvP then
+                                    -- 1) Starter-Items aus Instanzen
                                     if starterItemIds then
                                         for sIdx = 1, #starterItemIds do
-                                            local dz = getItemDungeonZone(starterItemIds[sIdx], false)
-                                            if dz then
+                                            local iid = starterItemIds[sIdx]
+                                            local dz, ik = getItemInstanceInfo(iid)
+                                            if ik == "raid" then
+                                                isRaid = true
+                                                isDungeon = false
+                                                break
+                                            elseif ik == "dungeon" then
                                                 isDungeon = true
                                                 isDungeonDrop = true
                                                 dungeonZoneId = dungeonZoneId or dz
+                                                local iName = QuestieDB.QueryItemSingle(iid, "name") or ("Item #" .. tostring(iid))
+                                                dungeonTarget = dungeonTarget or ("Start-Drop: " .. iName)
                                                 break
                                             end
                                         end
-                                        if isDungeon then
-                                            isDungeonDrop = true
-                                        end
                                     end
-                                    if (not isDungeon) and type(objectives) == "table" and type(objectives[3]) == "table" then
-                                        for oIdx = 1, #objectives[3] do
-                                            local itemObj = objectives[3][oIdx]
-                                            local iid = type(itemObj) == "table" and itemObj[1] or nil
-                                            if iid then
-                                                local dz = getItemDungeonZone(iid, true)
-                                                if dz then
-                                                    isDungeon = true
-                                                    dungeonZoneId = dz
-                                                    break
+                                    -- 2) Pflicht-Ziele in objectives: [1] Boss/NPC töten, [2] Objekt, [3] Item sammeln, [5] KillCredit-Gruppen
+                                    if not isRaid and type(objectives) == "table" then
+                                        if type(objectives[1]) == "table" then
+                                            for oIdx = 1, #objectives[1] do
+                                                local npcObj = objectives[1][oIdx]
+                                                local nid = type(npcObj) == "table" and npcObj[1] or nil
+                                                if nid then
+                                                    local dz, ik = getEntityInstanceInfo(nid, QuestieDB.QueryNPCSingle, itemDungeonCache.npc)
+                                                    if ik == "raid" then
+                                                        isRaid = true; isDungeon = false; break
+                                                    elseif ik == "dungeon" then
+                                                        isDungeon = true
+                                                        dungeonZoneId = dungeonZoneId or dz
+                                                        local nName = (ns.GetNpcName and ns.GetNpcName(nid)) or ("Boss/NPC #" .. tostring(nid))
+                                                        dungeonTarget = dungeonTarget or ("Boss / Gegner: " .. nName)
+                                                    end
                                                 end
                                             end
+                                        end
+                                        if not isRaid and type(objectives[2]) == "table" then
+                                            for oIdx = 1, #objectives[2] do
+                                                local objEnt = objectives[2][oIdx]
+                                                local oid = type(objEnt) == "table" and objEnt[1] or nil
+                                                if oid then
+                                                    local dz, ik = getEntityInstanceInfo(oid, QuestieDB.QueryObjectSingle, itemDungeonCache.obj)
+                                                    if ik == "raid" then
+                                                        isRaid = true; isDungeon = false; break
+                                                    elseif ik == "dungeon" then
+                                                        isDungeon = true
+                                                        dungeonZoneId = dungeonZoneId or dz
+                                                        local oName = (QuestieDB.QueryObjectSingle and QuestieDB.QueryObjectSingle(oid, "name")) or ("Objekt #" .. tostring(oid))
+                                                        dungeonTarget = dungeonTarget or ("Objekt: " .. oName)
+                                                    end
+                                                end
+                                            end
+                                        end
+                                        if not isRaid and type(objectives[3]) == "table" then
+                                            for oIdx = 1, #objectives[3] do
+                                                local itemObj = objectives[3][oIdx]
+                                                local iid = type(itemObj) == "table" and itemObj[1] or nil
+                                                if iid then
+                                                    local dz, ik = getItemInstanceInfo(iid)
+                                                    if ik == "raid" then
+                                                        isRaid = true; isDungeon = false; break
+                                                    elseif ik == "dungeon" then
+                                                        isDungeon = true
+                                                        dungeonZoneId = dungeonZoneId or dz
+                                                        local iName = QuestieDB.QueryItemSingle(iid, "name") or ("Item #" .. tostring(iid))
+                                                        dungeonTarget = dungeonTarget or ("Drop / Item: " .. iName)
+                                                    end
+                                                end
+                                            end
+                                        end
+                                        if not isRaid and type(objectives[5]) == "table" then
+                                            for oIdx = 1, #objectives[5] do
+                                                local kc = objectives[5][oIdx]
+                                                local idListKc = type(kc) == "table" and kc[1] or nil
+                                                if type(idListKc) == "table" and #idListKc > 0 then
+                                                    local kcDung, kcRaid, allInst = nil, nil, true
+                                                    for kIdx = 1, #idListKc do
+                                                        local dz, ik = getEntityInstanceInfo(idListKc[kIdx], QuestieDB.QueryNPCSingle, itemDungeonCache.npc)
+                                                        if not ik then allInst = false; break end
+                                                        if ik == "raid" then kcRaid = kcRaid or dz else kcDung = kcDung or dz end
+                                                    end
+                                                    if allInst then
+                                                        if kcRaid and not kcDung then
+                                                            isRaid = true; isDungeon = false; break
+                                                        elseif kcDung then
+                                                            isDungeon = true
+                                                            dungeonZoneId = dungeonZoneId or kcDung
+                                                            local rootNid = kc[2] or idListKc[1]
+                                                            local nName = (ns.GetNpcName and ns.GetNpcName(rootNid)) or "Dungeon-Gegner"
+                                                            dungeonTarget = dungeonTarget or ("Boss / Gegner: " .. nName)
+                                                        end
+                                                    end
+                                                end
+                                            end
+                                        end
+                                    end
+                                    -- 3) Questgeber oder Abgabe-Punkt liegt ausschließlich IN einer Instanz
+                                    if not isRaid and not starterItemIds then
+                                        local sz, sk, sLbl = getGroupAllInstanceInfo(startedBy)
+                                        if sk == "raid" then
+                                            isRaid = true; isDungeon = false
+                                        elseif sk == "dungeon" then
+                                            isDungeon = true
+                                            dungeonZoneId = dungeonZoneId or sz
+                                            dungeonTarget = dungeonTarget or ("Questgeber im Dungeon: " .. tostring(sLbl or ""))
+                                        end
+                                    end
+                                    if not isRaid then
+                                        local fz, fk, fLbl = getGroupAllInstanceInfo(finishedBy)
+                                        if fk == "raid" then
+                                            isRaid = true; isDungeon = false
+                                        elseif fk == "dungeon" then
+                                            isDungeon = true
+                                            dungeonZoneId = dungeonZoneId or fz
+                                            dungeonTarget = dungeonTarget or ("Abgabe im Dungeon: " .. tostring(fLbl or ""))
                                         end
                                     end
                                 end
@@ -1485,6 +1658,7 @@ function ns.StartScanner()
                                     isDungeon      = isDungeon,
                                     isDungeonDrop  = isDungeonDrop,
                                     dungeonZoneId  = dungeonZoneId,
+                                    dungeonTarget  = dungeonTarget,
                                     isCraftingWrit = isWrit,
                                     isRepeatable   = false,
                                     isEvent        = isHoliday,
@@ -1733,27 +1907,56 @@ function ns.FinalizeScan()
         if not changed then break end
     end
 
-    -- Direkte Abgabe-Folgequests von Dungeon-Bossdrop-Quests (1 Schritt) ebenfalls der Instanz zuordnen
-    for _, q in ipairs(ns.questList) do
-        if not q.isDungeon and not q.isRaid and not q.isPvP then
-            local preList = q.preSingle or q.preGroup
-            if type(preList) == "table" and #preList > 0 then
-                local allDropPre = true
-                local inheritDung = nil
-                for i = 1, #preList do
-                    local pq = ns.quests[math.abs(preList[i])]
-                    if not pq or not (pq.isDungeon and pq.isDungeonDrop) then
-                        allDropPre = false
-                        break
+    -- Folgequests, die zwingend eine Dungeon- oder Raid-Vorquest voraussetzen, ebenfalls aus der Welt-Wertung in den Dungeon/Raid verschieben
+    for _ = 1, 8 do
+        local changedChain = false
+        for _, q in ipairs(ns.questList) do
+            if not q.isDungeon and not q.isRaid and not q.isPvP then
+                if type(q.preGroup) == "table" and #q.preGroup > 0 then
+                    for i = 1, #q.preGroup do
+                        local pq = ns.quests[math.abs(q.preGroup[i])]
+                        if pq and pq.isRaid then
+                            q.isRaid = true
+                            changedChain = true
+                            break
+                        elseif pq and pq.isDungeon then
+                            q.isDungeon = true
+                            q.dungeonZoneId = q.dungeonZoneId or pq.dungeonZoneId or ((pq.catId == 9) and pq.zoneId or nil)
+                            q.dungeonTarget = q.dungeonTarget or ("Vorquest im Dungeon: " .. tostring(pq.name or ""))
+                            changedChain = true
+                            break
+                        end
                     end
-                    inheritDung = inheritDung or pq.dungeonZoneId or ((pq.catId == 9) and pq.zoneId or nil)
-                end
-                if allDropPre then
-                    q.isDungeon = true
-                    q.dungeonZoneId = q.dungeonZoneId or inheritDung
+                elseif type(q.preSingle) == "table" and #q.preSingle > 0 then
+                    local allInst, anyDung, allRaid, inheritDung, firstPqName = true, false, true, nil, nil
+                    for i = 1, #q.preSingle do
+                        local pq = ns.quests[math.abs(q.preSingle[i])]
+                        if not pq or (not pq.isDungeon and not pq.isRaid) then
+                            allInst = false
+                            break
+                        end
+                        if pq.isDungeon then
+                            anyDung = true
+                            allRaid = false
+                            inheritDung = inheritDung or pq.dungeonZoneId or ((pq.catId == 9) and pq.zoneId or nil)
+                            firstPqName = firstPqName or pq.name
+                        end
+                    end
+                    if allInst then
+                        if allRaid then
+                            q.isRaid = true
+                            changedChain = true
+                        elseif anyDung then
+                            q.isDungeon = true
+                            q.dungeonZoneId = q.dungeonZoneId or inheritDung
+                            q.dungeonTarget = q.dungeonTarget or ("Vorquest im Dungeon: " .. tostring(firstPqName or ""))
+                            changedChain = true
+                        end
+                    end
                 end
             end
         end
+        if not changedChain then break end
     end
 
     table.sort(ns.questList, function(a, b)
@@ -1830,6 +2033,7 @@ function ns.FinalizeScan()
         if q.isDungeon and not q.isRaid then
             local dId = (q.catId == 9) and q.zoneId or q.dungeonZoneId or 99999
             local dName = (dId ~= 99999) and resolveZoneMeta(dId).name or "Weitere Dungeon-Quests"
+            q.dungeonName = dName
             local dRec = dungMap[dId]
             if not dRec then
                 dRec = {
